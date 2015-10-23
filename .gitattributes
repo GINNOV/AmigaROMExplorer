@@ -1,0 +1,2 @@
+*.png !text !filter !merge !diff
+*.icns !text !filter !merge !diff
