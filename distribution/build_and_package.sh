@@ -30,13 +30,12 @@ README_PATH="${SCRIPT_DIR}/dmg_assets/README.md"
 BACKGROUND_IMAGE="${SCRIPT_DIR}/dmg_assets/dmg-background.png"
 VOLUME_ICON="${SCRIPT_DIR}/dmg_assets/dmg-icon.icns"
 EXPORT_OPTIONS_PLIST="${SCRIPT_DIR}/exportOptions.plist"
-DMG_DIR="${SCRIPT_DIR}/../../Tools/releases"
+DMG_DIR="${SCRIPT_DIR}/../dist"
 DMG_BASE_PATH="${DMG_DIR}/${PROJECT_NAME}.dmg"
 PROJECT_PATH="${SCRIPT_DIR}/${PROJECT_PATH}"
 PBXPROJ="${PROJECT_PATH}/project.pbxproj"
 GENERATE_SCRIPT="${SCRIPT_DIR}/../Scripts/generate_bundled_catalog.sh"
-APPCAST_PATH="${DMG_DIR}/appcast-amigaromexplorer.xml"
-SITE_INDEX="${SCRIPT_DIR}/../../../docs/index.html"
+APPCAST_PATH="${SCRIPT_DIR}/../appcast.xml"
 
 read_build_number() {
     grep 'CURRENT_PROJECT_VERSION = ' "$PBXPROJ" | head -1 | sed -E 's/.*CURRENT_PROJECT_VERSION = ([0-9]+);/\1/'
@@ -137,20 +136,15 @@ cat > "$APPCAST_PATH" <<EOF
             <description><![CDATA[
 Amiga ROM Explorer ${VERSION} (build ${BUILD_NUMBER})
 ]]></description>
-            <sparkle:releaseNotesLink>https://raw.githubusercontent.com/GINNOV/littlethings/master/Amiga/Tools/releases/changelogs.html#amigaromexplorer</sparkle:releaseNotesLink>
+            <sparkle:releaseNotesLink>https://github.com/GINNOV/AmigaROMExplorer/releases</sparkle:releaseNotesLink>
             <pubDate>${PUB_DATE}</pubDate>
-            <enclosure url="https://github.com/GINNOV/littlethings/raw/master/Amiga/Tools/releases/${DMG_NAME}" sparkle:version="${BUILD_NUMBER}" sparkle:shortVersionString="${VERSION}" length="${DMG_SIZE}" type="application/octet-stream" />
+            <enclosure url="https://github.com/GINNOV/AmigaROMExplorer/releases/download/v${VERSION}.${BUILD_NUMBER}/${DMG_NAME}" sparkle:version="${BUILD_NUMBER}" sparkle:shortVersionString="${VERSION}" length="${DMG_SIZE}" type="application/octet-stream" />
         </item>
     </channel>
 </rss>
 EOF
 
-if [ -f "$SITE_INDEX" ]; then
-    sed -i '' -E "s|AmigaROMExplorer-[0-9.]+_[0-9]+\\.dmg|${DMG_NAME}|g" "$SITE_INDEX"
-    echo "Site download link updated in: $SITE_INDEX"
-fi
-
 echo "DMG created at: $DMG_FINAL_PATH"
 echo "Appcast updated at: $APPCAST_PATH"
 echo "Build and packaging complete."
-echo "Remember to commit project.pbxproj, DMG, appcast, and docs/index.html before pushing."
+echo "Remember to commit project.pbxproj and appcast.xml, push, and upload ${DMG_NAME} to GitHub Releases (tag v${VERSION}.${BUILD_NUMBER})."

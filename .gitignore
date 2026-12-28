@@ -1,0 +1,10 @@
+dist/
+**/build/
+**/DerivedData/
+*.xcarchive
+*.app/
+xcuserdata/
+*.xcuserstate
+*.dmg
+*.zip
+.DS_Store

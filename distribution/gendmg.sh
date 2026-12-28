@@ -34,7 +34,7 @@ usage() {
     echo "  --background <path>      Path to the background image (default: $BACKGROUND_IMAGE)"
     echo "  --volicon <path>         Path to the volume icon (default: $VOLUME_ICON)"
     echo "Example:"
-    echo "  ./gendmg.sh --readme dmg_assets/README.md --app ~/Downloads/AmigaPlayground/Amiga\\ Playground.app --dmg ../../releases/AmigaPlayground.dmg --background dmg_assets/dmg-background.png --volicon dmg_assets/dmg-icon.icns"
+    echo "  ./gendmg.sh --readme dmg_assets/README.md --app ./build/AmigaROMExplorer.app --dmg ../dist/AmigaROMExplorer.dmg --background dmg_assets/dmg-background.png --volicon dmg_assets/dmg-icon.icns"
     echo " 👉_ shortcut: ./gendmg.sh --readme dmg_assets/README.md"
     exit 1
 }
@@ -81,7 +81,7 @@ if [ -z "$BUILD_NUMBER" ]; then
     exit 1
 fi
 
-# Modify DMG_PATH to include version and build number (e.g., AmigaPlayground-1.0.0_37.dmg)
+# Modify DMG_PATH to include version and build number (e.g., AmigaROMExplorer-1.0_8.dmg)
 DMG_DIR=$(dirname "$DMG_PATH")
 DMG_BASE=$(basename "$DMG_PATH" .dmg)
 DMG_PATH="$DMG_DIR/${DMG_BASE}-${APP_VERSION}_${BUILD_NUMBER}.dmg"

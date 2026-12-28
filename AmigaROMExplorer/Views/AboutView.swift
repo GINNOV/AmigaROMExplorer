@@ -59,12 +59,12 @@ struct AboutView: View {
             HStack(alignment: .top, spacing: 32) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("👤 Created by [Mario Esposito](https://github.com/GINNOV)")
-                    Text("🐛 [Report bugs or suggest features](https://github.com/GINNOV/littlethings/issues)")
+                    Text("🐛 [Report bugs or suggest features](https://github.com/GINNOV/AmigaROMExplorer/issues)")
                     Text("🌎 More Amiga tools [here](https://ginnov.github.io/littlethings)")
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     Text("🧠 Optional [Ollama](https://ollama.com) enrichment")
-                    Text("📦 Part of [littlethings](https://github.com/GINNOV/littlethings)")
+                    Text("📦 [AmigaROMExplorer on GitHub](https://github.com/GINNOV/AmigaROMExplorer)")
                     Text("❣️ Built for Amiga preservationists.")
                 }
             }
