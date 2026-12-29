@@ -115,6 +115,7 @@ struct BootScreenEditorView: View {
                         }
                     }
                     .pickerStyle(.segmented)
+                    .labelsHidden()
                     .frame(maxWidth: 260)
                     .onChange(of: selectedTool) { _, newTool in
                         if newTool != .drawLine {

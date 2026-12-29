@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 struct LocalROMScanSummaryView: View {
     let report: LocalROMScanReport
     var showMatchedCount: Bool = true
+    var onInspect: ((URL) -> Void)? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -53,6 +54,18 @@ struct LocalROMScanSummaryView: View {
             }
         }
 
+        if !report.validUnlistedFiles.isEmpty {
+            issueSection(
+                title: "Valid ROMs not in catalog",
+                symbol: "checkmark.circle.fill",
+                tint: .green
+            ) {
+                ForEach(report.validUnlistedFiles) { file in
+                    fileRow(file, detail: file.detail ?? "Valid ROM image not listed in the reference catalog")
+                }
+            }
+        }
+
         if !report.unrecognizedFiles.isEmpty {
             issueSection(
                 title: "Unrecognized files",
@@ -60,7 +73,7 @@ struct LocalROMScanSummaryView: View {
                 tint: AmigaTheme.accentCyan
             ) {
                 ForEach(report.unrecognizedFiles) { file in
-                    fileRow(file, detail: "Not in the reference catalog")
+                    fileRow(file, detail: file.detail ?? "Not in the reference catalog")
                 }
             }
         }
@@ -125,20 +138,31 @@ struct LocalROMScanSummaryView: View {
     }
 
     private func fileRow(_ file: ScannedROMFileSummary, detail: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(file.displayName)
-                .font(.caption.weight(.semibold))
-                .textSelection(.enabled)
-
-            Text(detail)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-
-            if !file.md5.isEmpty {
-                Text("MD5: \(file.md5)")
-                    .font(.caption2.monospaced())
-                    .foregroundStyle(.secondary)
+        HStack(alignment: .center, spacing: 10) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(file.displayName)
+                    .font(.caption.weight(.semibold))
                     .textSelection(.enabled)
+
+                Text(detail)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                if !file.md5.isEmpty {
+                    Text("MD5: \(file.md5)")
+                        .font(.caption2.monospaced())
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                }
+            }
+            Spacer(minLength: 0)
+            if let onInspect {
+                Button("Inspect") {
+                    onInspect(file.url)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

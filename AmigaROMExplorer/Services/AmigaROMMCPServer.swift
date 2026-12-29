@@ -309,6 +309,7 @@ final class AmigaROMMCPServer: Sendable {
             if let file = LocalROMMatcher.matchFile(entry: entry, localRoots: roots, index: bundle.index, checksums: checksums) {
                 matchedURLs.insert(file.url.standardizedFileURL)
                 if !file.md5.isEmpty { matchedMD5s.insert(file.md5) }
+                for alt in file.alternateMD5s where !alt.isEmpty { matchedMD5s.insert(alt) }
                 matchedCount += 1
             }
         }
@@ -329,6 +330,9 @@ final class AmigaROMMCPServer: Sendable {
             "matched_catalog_entries": report.matchedCatalogEntries,
             "total_catalog_entries": entries.count,
             "skipped_archives": report.skippedArchiveFiles.map { ["file": $0.displayName, "bytes": $0.byteCount] },
+            "valid_unlisted_files": report.validUnlistedFiles.map {
+                ["file": $0.displayName, "bytes": $0.byteCount, "md5": $0.md5, "detail": $0.detail as Any]
+            },
             "checksum_mismatches": report.checksumMismatches.map {
                 ["file": $0.file.displayName, "hint": $0.hint, "found_md5": $0.file.md5, "expected_md5": $0.expectedMD5 as Any]
             },

@@ -9,6 +9,10 @@ struct LocalROMFile: Sendable {
     let md5: String
     let modifiedAt: Date?
     let archiveEntryName: String?
+    let alternateMD5s: [String]
+    let binaryHint: String?
+    let hasValidBinaryROM: Bool
+    let isSplitChip: Bool
 
     init(
         url: URL,
@@ -17,7 +21,11 @@ struct LocalROMFile: Sendable {
         byteCount: Int,
         md5: String,
         modifiedAt: Date?,
-        archiveEntryName: String? = nil
+        archiveEntryName: String? = nil,
+        alternateMD5s: [String] = [],
+        binaryHint: String? = nil,
+        hasValidBinaryROM: Bool = false,
+        isSplitChip: Bool = false
     ) {
         self.url = url
         self.basename = basename
@@ -26,6 +34,30 @@ struct LocalROMFile: Sendable {
         self.md5 = md5
         self.modifiedAt = modifiedAt
         self.archiveEntryName = archiveEntryName
+        self.alternateMD5s = alternateMD5s
+        self.binaryHint = binaryHint
+        self.hasValidBinaryROM = hasValidBinaryROM
+        self.isSplitChip = isSplitChip
+    }
+
+    func updating(
+        alternateMD5s: [String],
+        binaryHint: String?,
+        hasValidBinaryROM: Bool
+    ) -> LocalROMFile {
+        LocalROMFile(
+            url: url,
+            basename: basename,
+            normalizedName: normalizedName,
+            byteCount: byteCount,
+            md5: md5,
+            modifiedAt: modifiedAt,
+            archiveEntryName: archiveEntryName,
+            alternateMD5s: alternateMD5s,
+            binaryHint: binaryHint,
+            hasValidBinaryROM: hasValidBinaryROM,
+            isSplitChip: isSplitChip
+        )
     }
 }
 
@@ -60,6 +92,9 @@ struct LocalROMIndex: Sendable {
             byURL[file.url.standardizedFileURL] = file
             byBasename[file.basename, default: []].append(file)
             byMD5[file.md5, default: []].append(file)
+            for alt in file.alternateMD5s where alt != file.md5 && !alt.isEmpty {
+                byMD5[alt, default: []].append(file)
+            }
             byNormalizedName[file.normalizedName, default: []].append(file)
         }
 
@@ -76,6 +111,86 @@ struct LocalROMIndex: Sendable {
         firmwareExtensions.contains(url.pathExtension.lowercased())
     }
 
+    struct BinaryVariantAnalysis: Sendable {
+        let alternateMD5s: [String]
+        let binaryHint: String?
+        let hasValidBinaryROM: Bool
+        let isSplitChip: Bool
+    }
+
+    static func analyzeBinaryVariants(
+        data: Data,
+        fileName: String,
+        romKeyData: Data? = nil
+    ) -> BinaryVariantAnalysis {
+        guard data.count <= 2_097_152 else {
+            return BinaryVariantAnalysis(alternateMD5s: [], binaryHint: nil, hasValidBinaryROM: false, isSplitChip: false)
+        }
+
+        let inspection = ROMBinaryInspector.inspect(data: data, fileName: fileName, romKeyData: romKeyData)
+        var altMD5s: [String] = []
+
+        if inspection.encoding == .byteSwapped {
+            let unswapped = ROMWorkshopEngine.byteSwap16(data)
+            altMD5s.append(ROMBinaryInspector.md5Hex(unswapped))
+        }
+
+        if data.count == 524_288 && data.prefix(262_144) == data.suffix(262_144) {
+            let half = Data(data.prefix(262_144))
+            altMD5s.append(ROMBinaryInspector.md5Hex(half))
+        }
+
+        if case .cloantoEncrypted(let decrypted) = inspection.encoding, decrypted, let key = romKeyData,
+           let plain = try? ROMWorkshopEngine.decryptCloanto(data, romKey: key) {
+            altMD5s.append(ROMBinaryInspector.md5Hex(plain))
+        }
+
+        let sizeText = formatROMSize(data.count)
+        let binaryHint: String?
+        let hasValidBinaryROM: Bool
+        var isSplitChip = false
+
+        switch inspection.encoding {
+        case .splitROM(let hint):
+            isSplitChip = true
+            hasValidBinaryROM = true
+            binaryHint = "Split 16-bit chip (\(hint)) · \(sizeText) — pair with matching half or join in ROM Workshop"
+        case .cloantoEncrypted(let decrypted) where !decrypted:
+            hasValidBinaryROM = true
+            binaryHint = "Cloanto encrypted ROM · \(sizeText) — place rom.key in this folder to verify"
+        default:
+            if let header = inspection.header, let checksum = inspection.checksum {
+                if checksum.isValid {
+                    hasValidBinaryROM = true
+                    binaryHint = "Valid Kickstart \(header.versionString) (\(header.romSizeLabel) · Checksum OK) — variant not in reference catalog"
+                } else {
+                    hasValidBinaryROM = false
+                    binaryHint = "Kickstart \(header.versionString) (\(header.romSizeLabel)) with invalid native checksum"
+                }
+            } else {
+                hasValidBinaryROM = false
+                binaryHint = nil
+            }
+        }
+
+        return BinaryVariantAnalysis(
+            alternateMD5s: Array(Set(altMD5s)).sorted(),
+            binaryHint: binaryHint,
+            hasValidBinaryROM: hasValidBinaryROM,
+            isSplitChip: isSplitChip
+        )
+    }
+
+    static func formatROMSize(_ bytes: Int) -> String {
+        if bytes >= 1_048_576 && bytes % 1_048_576 == 0 {
+            return "\(bytes / 1_048_576) MB"
+        }
+        if bytes >= 1024 {
+            return "\(bytes / 1024) KB"
+        }
+        return "\(bytes) B"
+    }
+
     static func inspect(_ url: URL) -> LocalROMFile? {
         let values = try? url.resourceValues(forKeys: [
             .isRegularFileKey,
@@ -86,9 +201,32 @@ struct LocalROMIndex: Sendable {
         if values?.isDirectory == true { return nil }
         if values?.isRegularFile == false { return nil }
 
+        let fileSize = values?.fileSize ?? 0
+        let basename = url.lastPathComponent.lowercased()
+        let keyURL = url.deletingLastPathComponent().appendingPathComponent("rom.key")
+        let romKeyData = (fileSize > 0 && fileSize <= 2_097_152) ? (try? Data(contentsOf: keyURL)) : nil
+
+        if fileSize > 0, fileSize <= 2_097_152,
+           let data = try? Data(contentsOf: url, options: [.mappedIfSafe]),
+           !data.isEmpty {
+            let md5 = ROMBinaryInspector.md5Hex(data)
+            let analysis = analyzeBinaryVariants(data: data, fileName: url.lastPathComponent, romKeyData: romKeyData)
+            return LocalROMFile(
+                url: url,
+                basename: basename,
+                normalizedName: normalizeName(basename),
+                byteCount: data.count,
+                md5: md5,
+                modifiedAt: values?.contentModificationDate,
+                alternateMD5s: analysis.alternateMD5s,
+                binaryHint: analysis.binaryHint,
+                hasValidBinaryROM: analysis.hasValidBinaryROM,
+                isSplitChip: analysis.isSplitChip
+            )
+        }
+
         guard let digest = streamMD5(url: url), digest.byteCount > 0 else { return nil }
 
-        let basename = url.lastPathComponent.lowercased()
         return LocalROMFile(
             url: url,
             basename: basename,

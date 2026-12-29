@@ -5,6 +5,21 @@ struct ScannedROMFileSummary: Identifiable, Hashable, Sendable {
     let displayName: String
     let md5: String
     let byteCount: Int
+    let detail: String?
+
+    init(
+        url: URL,
+        displayName: String,
+        md5: String,
+        byteCount: Int,
+        detail: String? = nil
+    ) {
+        self.url = url
+        self.displayName = displayName
+        self.md5 = md5
+        self.byteCount = byteCount
+        self.detail = detail
+    }
 
     var id: String { url.standardizedFileURL.path }
 }
@@ -22,13 +37,31 @@ struct LocalROMScanReport: Equatable, Sendable {
     let scannedFirmwareFiles: Int
     let matchedCatalogEntries: Int
     let skippedArchiveFiles: [ScannedROMFileSummary]
+    let validUnlistedFiles: [ScannedROMFileSummary]
     let unrecognizedFiles: [ScannedROMFileSummary]
     let checksumMismatches: [ChecksumMismatchSummary]
+
+    init(
+        scannedFirmwareFiles: Int,
+        matchedCatalogEntries: Int,
+        skippedArchiveFiles: [ScannedROMFileSummary],
+        validUnlistedFiles: [ScannedROMFileSummary] = [],
+        unrecognizedFiles: [ScannedROMFileSummary],
+        checksumMismatches: [ChecksumMismatchSummary]
+    ) {
+        self.scannedFirmwareFiles = scannedFirmwareFiles
+        self.matchedCatalogEntries = matchedCatalogEntries
+        self.skippedArchiveFiles = skippedArchiveFiles
+        self.validUnlistedFiles = validUnlistedFiles
+        self.unrecognizedFiles = unrecognizedFiles
+        self.checksumMismatches = checksumMismatches
+    }
 
     static let empty = LocalROMScanReport(
         scannedFirmwareFiles: 0,
         matchedCatalogEntries: 0,
         skippedArchiveFiles: [],
+        validUnlistedFiles: [],
         unrecognizedFiles: [],
         checksumMismatches: []
     )
@@ -36,6 +69,11 @@ struct LocalROMScanReport: Equatable, Sendable {
     var summaryLine: String {
         var parts = ["Scanned \(scannedFirmwareFiles) file\(scannedFirmwareFiles == 1 ? "" : "s")"]
         parts.append("\(matchedCatalogEntries) matched catalog entr\(matchedCatalogEntries == 1 ? "y" : "ies")")
+
+        if !validUnlistedFiles.isEmpty {
+            let count = validUnlistedFiles.count
+            parts.append("\(count) valid unlisted")
+        }
 
         if !checksumMismatches.isEmpty {
             let count = checksumMismatches.count
@@ -56,7 +94,7 @@ struct LocalROMScanReport: Equatable, Sendable {
     }
 
     var hasIssues: Bool {
-        !checksumMismatches.isEmpty || !unrecognizedFiles.isEmpty || !skippedArchiveFiles.isEmpty
+        !checksumMismatches.isEmpty || !validUnlistedFiles.isEmpty || !unrecognizedFiles.isEmpty || !skippedArchiveFiles.isEmpty
     }
 
     func exportMarkdown() -> String {
@@ -74,6 +112,17 @@ struct LocalROMScanReport: Equatable, Sendable {
             lines.append("| --- | --- | --- | --- |")
             for item in checksumMismatches {
                 lines.append("| `\(item.file.displayName)` | \(item.hint) | `\(item.expectedMD5 ?? "—")` | `\(item.file.md5)` |")
+            }
+            lines.append("")
+        }
+
+        if !validUnlistedFiles.isEmpty {
+            lines.append("## Valid ROMs Not in Reference Catalog")
+            lines.append("")
+            lines.append("| File | Size (bytes) | MD5 | Details |")
+            lines.append("| --- | ---: | --- | --- |")
+            for item in validUnlistedFiles {
+                lines.append("| `\(item.displayName)` | \(item.byteCount) | `\(item.md5)` | \(item.detail ?? "—") |")
             }
             lines.append("")
         }
@@ -109,8 +158,11 @@ struct LocalROMScanReport: Equatable, Sendable {
         for m in checksumMismatches {
             rows.append(["mismatch", m.file.displayName, String(m.file.byteCount), m.file.md5, m.expectedMD5 ?? "", m.hint].map(esc).joined(separator: ","))
         }
+        for v in validUnlistedFiles {
+            rows.append(["valid_unlisted", v.displayName, String(v.byteCount), v.md5, "", v.detail ?? "Valid ROM not in reference catalog"].map(esc).joined(separator: ","))
+        }
         for u in unrecognizedFiles {
-            rows.append(["unrecognized", u.displayName, String(u.byteCount), u.md5, "", "Not in reference catalog"].map(esc).joined(separator: ","))
+            rows.append(["unrecognized", u.displayName, String(u.byteCount), u.md5, "", u.detail ?? "Not in reference catalog"].map(esc).joined(separator: ","))
         }
         for s in skippedArchiveFiles {
             rows.append(["skipped_archive", s.displayName, String(s.byteCount), "", "", "Extract before scanning"].map(esc).joined(separator: ","))
@@ -124,6 +176,7 @@ struct LocalROMScanReport: Equatable, Sendable {
             let scannedFirmwareFiles: Int
             let matchedCatalogEntries: Int
             let checksumMismatches: [Mismatch]
+            let validUnlistedFiles: [FileEntry]
             let unrecognizedFiles: [FileEntry]
             let skippedArchiveFiles: [FileEntry]
         }
@@ -140,6 +193,7 @@ struct LocalROMScanReport: Equatable, Sendable {
             let path: String
             let byteCount: Int
             let md5: String
+            let detail: String?
         }
         let payload = Payload(
             summary: summaryLine,
@@ -155,11 +209,14 @@ struct LocalROMScanReport: Equatable, Sendable {
                     catalogDestination: $0.catalogDestination
                 )
             },
+            validUnlistedFiles: validUnlistedFiles.map {
+                FileEntry(file: $0.displayName, path: $0.url.path, byteCount: $0.byteCount, md5: $0.md5, detail: $0.detail)
+            },
             unrecognizedFiles: unrecognizedFiles.map {
-                FileEntry(file: $0.displayName, path: $0.url.path, byteCount: $0.byteCount, md5: $0.md5)
+                FileEntry(file: $0.displayName, path: $0.url.path, byteCount: $0.byteCount, md5: $0.md5, detail: $0.detail)
             },
             skippedArchiveFiles: skippedArchiveFiles.map {
-                FileEntry(file: $0.displayName, path: $0.url.path, byteCount: $0.byteCount, md5: $0.md5)
+                FileEntry(file: $0.displayName, path: $0.url.path, byteCount: $0.byteCount, md5: $0.md5, detail: $0.detail)
             }
         )
         let encoder = JSONEncoder()
@@ -232,6 +289,10 @@ enum LocalROMScanner {
                 } else {
                     for entry in zipEntries {
                         let entryBasename = ((entry.name as NSString).lastPathComponent).lowercased()
+                        let analysis = LocalROMIndex.analyzeBinaryVariants(
+                            data: entry.data,
+                            fileName: (entry.name as NSString).lastPathComponent
+                        )
                         files.append(
                             LocalROMFile(
                                 url: fileURL,
@@ -240,7 +301,11 @@ enum LocalROMScanner {
                                 byteCount: entry.data.count,
                                 md5: ROMBinaryInspector.md5Hex(entry.data),
                                 modifiedAt: values?.contentModificationDate,
-                                archiveEntryName: entry.name
+                                archiveEntryName: entry.name,
+                                alternateMD5s: analysis.alternateMD5s,
+                                binaryHint: analysis.binaryHint,
+                                hasValidBinaryROM: analysis.hasValidBinaryROM,
+                                isSplitChip: analysis.isSplitChip
                             )
                         )
                     }
@@ -263,8 +328,112 @@ enum LocalROMScanner {
             }
         }
 
+        pairSplitChipFiles(&files)
         skipped.sort { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
         return LocalROMScanBundle(index: LocalROMIndex.index(from: files), skippedArchives: skipped)
+    }
+
+    private struct SplitPairKey: Hashable {
+        let directory: String
+        let stem: String
+        let byteCount: Int
+    }
+
+    private enum SplitHalf {
+        case hi
+        case lo
+    }
+
+    private static let splitTokenPairs: [(hi: String, lo: String)] = [
+        ("even", "odd"),
+        ("hi", "lo"),
+        ("u6a", "u6b"),
+        ("rom0", "rom1")
+    ]
+
+    private static func splitHalfInfo(for basename: String) -> (half: SplitHalf, stem: String)? {
+        let lower = basename.lowercased()
+        for pair in splitTokenPairs {
+            for (token, half) in [(pair.hi, SplitHalf.hi), (pair.lo, SplitHalf.lo)] {
+                let pattern = "(^|[^a-z0-9])\(NSRegularExpression.escapedPattern(for: token))([^a-z0-9]|$)"
+                if let regex = try? NSRegularExpression(pattern: pattern),
+                   let match = regex.firstMatch(in: lower, range: NSRange(lower.startIndex..., in: lower)),
+                   let fullRange = Range(match.range, in: lower) {
+                    let prefix = String(lower[..<fullRange.lowerBound])
+                    let suffix = String(lower[fullRange.upperBound...])
+                    let leadSep = Range(match.range(at: 1), in: lower).map { String(lower[$0]) } ?? ""
+                    let trailSep = Range(match.range(at: 2), in: lower).map { String(lower[$0]) } ?? ""
+                    let stem = "\(prefix)\(leadSep)<PAIR>\(trailSep)\(suffix)"
+                    return (half, stem)
+                }
+            }
+        }
+        return nil
+    }
+
+    private static func pairSplitChipFiles(_ files: inout [LocalROMFile]) {
+        let validChipSizes: Set<Int> = [65_536, 131_072, 262_144, 524_288]
+        var buckets: [SplitPairKey: (hi: Int?, lo: Int?)] = [:]
+
+        for idx in files.indices {
+            let file = files[idx]
+            guard file.archiveEntryName == nil,
+                  validChipSizes.contains(file.byteCount),
+                  let info = splitHalfInfo(for: file.basename) else { continue }
+            let key = SplitPairKey(
+                directory: file.url.deletingLastPathComponent().standardizedFileURL.path,
+                stem: info.stem,
+                byteCount: file.byteCount
+            )
+            var slot = buckets[key] ?? (nil, nil)
+            if info.half == .hi, slot.hi == nil { slot.hi = idx }
+            if info.half == .lo, slot.lo == nil { slot.lo = idx }
+            buckets[key] = slot
+        }
+
+        for (_, slot) in buckets {
+            guard let hiIdx = slot.hi, let loIdx = slot.lo else { continue }
+            let hiFile = files[hiIdx]
+            let loFile = files[loIdx]
+            guard let hiData = try? Data(contentsOf: hiFile.url, options: [.mappedIfSafe]),
+                  let loData = try? Data(contentsOf: loFile.url, options: [.mappedIfSafe]),
+                  hiData.count == loData.count, hiData.count >= 2, hiData.count % 2 == 0 else { continue }
+
+            var joinedCandidates: [Data] = []
+            if let normal = try? ROMWorkshopEngine.joinHILO(hi: hiData, lo: loData) {
+                joinedCandidates.append(normal)
+                joinedCandidates.append(ROMWorkshopEngine.byteSwap16(normal))
+            }
+            if let swappedOrder = try? ROMWorkshopEngine.joinHILO(hi: loData, lo: hiData) {
+                joinedCandidates.append(swappedOrder)
+                joinedCandidates.append(ROMWorkshopEngine.byteSwap16(swappedOrder))
+            }
+
+            let joinedMD5s = joinedCandidates.map { ROMBinaryInspector.md5Hex($0) }
+            var pairHint: String?
+            var pairIsValid = false
+            for candidate in joinedCandidates {
+                let info = ROMBinaryInspector.inspect(data: candidate)
+                if let header = info.header, let checksum = info.checksum, checksum.isValid {
+                    pairIsValid = true
+                    pairHint = "Valid split pair · Kickstart \(header.versionString) (\(header.romSizeLabel) · Checksum OK) — variant not in reference catalog"
+                    break
+                }
+            }
+
+            let mergedHiAlts = Array(Set(hiFile.alternateMD5s + joinedMD5s)).sorted()
+            let mergedLoAlts = Array(Set(loFile.alternateMD5s + joinedMD5s)).sorted()
+            files[hiIdx] = hiFile.updating(
+                alternateMD5s: mergedHiAlts,
+                binaryHint: pairHint ?? hiFile.binaryHint,
+                hasValidBinaryROM: pairIsValid || hiFile.hasValidBinaryROM
+            )
+            files[loIdx] = loFile.updating(
+                alternateMD5s: mergedLoAlts,
+                binaryHint: pairHint ?? loFile.binaryHint,
+                hasValidBinaryROM: pairIsValid || loFile.hasValidBinaryROM
+            )
+        }
     }
 }
 
@@ -278,11 +447,15 @@ enum LocalROMScanAnalyzer {
         matchedCatalogEntries: Int
     ) -> LocalROMScanReport {
         let normalizedMatched = Set(matchedURLs.map(\.standardizedFileURL))
+        var validUnlisted: [ScannedROMFileSummary] = []
         var unrecognized: [ScannedROMFileSummary] = []
         var mismatches: [ChecksumMismatchSummary] = []
 
         for file in scanBundle.index.files {
-            if normalizedMatched.contains(file.url.standardizedFileURL) || (!file.md5.isEmpty && matchedMD5s.contains(file.md5)) {
+            let isMatched = normalizedMatched.contains(file.url.standardizedFileURL)
+                || (!file.md5.isEmpty && matchedMD5s.contains(file.md5))
+                || file.alternateMD5s.contains(where: { matchedMD5s.contains($0) })
+            if isMatched {
                 continue
             }
 
@@ -297,10 +470,13 @@ enum LocalROMScanAnalyzer {
                 url: file.url,
                 displayName: displayName,
                 md5: file.md5,
-                byteCount: file.byteCount
+                byteCount: file.byteCount,
+                detail: file.binaryHint
             )
 
-            if let mismatch = mismatchHint(for: file, entries: entries, checksums: checksums) {
+            if file.hasValidBinaryROM {
+                validUnlisted.append(summary)
+            } else if let mismatch = mismatchHint(for: file, entries: entries, checksums: checksums) {
                 mismatches.append(
                     ChecksumMismatchSummary(
                         file: summary,
@@ -318,6 +494,7 @@ enum LocalROMScanAnalyzer {
             scannedFirmwareFiles: scanBundle.index.files.count,
             matchedCatalogEntries: matchedCatalogEntries,
             skippedArchiveFiles: scanBundle.skippedArchives,
+            validUnlistedFiles: validUnlisted,
             unrecognizedFiles: unrecognized,
             checksumMismatches: mismatches
         )

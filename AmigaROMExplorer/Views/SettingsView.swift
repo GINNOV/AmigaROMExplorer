@@ -94,6 +94,7 @@ struct SettingsView: View {
                 }
             }
             .pickerStyle(.segmented)
+            .labelsHidden()
         }
     }
 
@@ -222,7 +223,11 @@ struct SettingsView: View {
                 }
 
                 if let report = viewModel.catalog.localScanReport {
-                    LocalROMScanSummaryView(report: report)
+                    LocalROMScanSummaryView(report: report) { url in
+                        viewModel.persistSettings()
+                        dismiss()
+                        viewModel.openIdentifier(with: [url])
+                    }
                 } else if viewModel.catalog.isLoading {
                     Text("Scanning ROM folders…")
                         .font(.subheadline)

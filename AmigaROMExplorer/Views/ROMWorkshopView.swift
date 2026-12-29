@@ -152,6 +152,7 @@ struct ROMWorkshopView: View {
                     }
                 }
                 .pickerStyle(.segmented)
+                .labelsHidden()
                 .frame(maxWidth: 480)
 
                 Spacer()

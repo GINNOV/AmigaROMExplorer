@@ -220,6 +220,9 @@ final class ROMCatalogStore {
                 if !matchedFile.md5.isEmpty {
                     matchedMD5s.insert(matchedFile.md5)
                 }
+                for alt in matchedFile.alternateMD5s where !alt.isEmpty {
+                    matchedMD5s.insert(alt)
+                }
             }
             let fileInfo = matchedFile.map { scanned in
                 ROMFileInfo(

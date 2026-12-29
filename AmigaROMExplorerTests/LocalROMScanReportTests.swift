@@ -127,6 +127,81 @@ struct LocalROMScanReportTests {
         #expect(store.items.first?.fileInfo.map { URL(fileURLWithPath: $0.absolutePath).lastPathComponent } == "kick13.rom")
     }
 
+    @MainActor
+    @Test func pairsEvenAndOddSplitChipsToMatchCombinedCatalogEntry() async throws {
+        let root = try makeTempFolder()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        var combined = Data(count: 524_288)
+        combined[0] = 0x11; combined[1] = 0x14
+        combined[12] = 0x00; combined[13] = 40
+        combined[14] = 0x00; combined[15] = 55
+        combined[0x100] = 0x5A
+        let validCombined = try ROMWorkshopEngine.repairAmigaChecksum(combined)
+        let pair = try ROMWorkshopEngine.split32BitToHILO(validCombined)
+
+        try pair.hi.write(to: root.appendingPathComponent("Kickstart - EVEN (USA, Europe) (v3.1 Rev 40.055) (Beta) (A3000).rom"))
+        try pair.lo.write(to: root.appendingPathComponent("Kickstart - ODD (USA, Europe) (v3.1 Rev 40.055) (Beta) (A3000).rom"))
+
+        let destination = "kickstart/v3-1-r40-055/a3000/beta/kick31.rom"
+        let entry = ManifestEntry(source: "kick31.zip", destination: destination, status: .moved)
+        let checksums = ROMChecksumIndex(md5ByDestination: [destination: md5Hex(validCombined)])
+
+        let report = try await scanReport(at: root, entries: [entry], checksums: checksums)
+        #expect(report.matchedCatalogEntries == 1)
+        #expect(report.validUnlistedFiles.isEmpty)
+        #expect(report.unrecognizedFiles.isEmpty)
+        #expect(report.checksumMismatches.isEmpty)
+    }
+
+    @MainActor
+    @Test func matchesByteSwappedROMViaAlternateMD5() async throws {
+        let root = try makeTempFolder()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        var rom = Data(count: 524_288)
+        rom[0] = 0x11; rom[1] = 0x14
+        rom[12] = 0x00; rom[13] = 40
+        rom[14] = 0x00; rom[15] = 68
+        let validROM = try ROMWorkshopEngine.repairAmigaChecksum(rom)
+        let swappedROM = ROMWorkshopEngine.byteSwap16(validROM)
+        try swappedROM.write(to: root.appendingPathComponent("kick31-swapped.rom"))
+
+        let destination = "kickstart/v3-1-r40-068/a1200/good/kick31.rom"
+        let entry = ManifestEntry(source: "kick31.zip", destination: destination, status: .moved)
+        let checksums = ROMChecksumIndex(md5ByDestination: [destination: md5Hex(validROM)])
+
+        let report = try await scanReport(at: root, entries: [entry], checksums: checksums)
+        #expect(report.matchedCatalogEntries == 1)
+        #expect(report.validUnlistedFiles.isEmpty)
+        #expect(report.unrecognizedFiles.isEmpty)
+        #expect(report.checksumMismatches.isEmpty)
+    }
+
+    @MainActor
+    @Test func classifiesValidUnlistedKickstartInsteadOfChecksumMismatch() async throws {
+        let root = try makeTempFolder()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        var rom = Data(count: 524_288)
+        rom[0] = 0x11; rom[1] = 0x14
+        rom[12] = 0x00; rom[13] = 46
+        rom[14] = 0x00; rom[15] = 143
+        let validUnlisted = try ROMWorkshopEngine.repairAmigaChecksum(rom)
+        try validUnlisted.write(to: root.appendingPathComponent("kick314-custom.rom"))
+
+        let report = try await scanReport(
+            at: root,
+            entries: [kick13Entry],
+            checksums: ROMChecksumIndex(md5ByDestination: [kick13GoodDestination: md5Hex(Data(repeating: 0x13, count: 1024))])
+        )
+        #expect(report.matchedCatalogEntries == 0)
+        #expect(report.checksumMismatches.isEmpty)
+        #expect(report.unrecognizedFiles.isEmpty)
+        #expect(report.validUnlistedFiles.count == 1)
+        #expect(report.validUnlistedFiles.first?.detail?.contains("v46.143") == true)
+    }
+
     private func makeTempFolder() throws -> URL {
         let tempRoot = FileManager.default.temporaryDirectory
             .appendingPathComponent("amiga-rom-explorer-scan-\(UUID().uuidString)", isDirectory: true)

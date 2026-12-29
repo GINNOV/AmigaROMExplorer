@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.2.2 (Build 14) — 2026-12-29
+
+- **Binary-Aware Split-Chip & Variant Scanning:** Automatically pairs split 16-bit `EVEN`/`ODD` (`HI`/`LO`, `U6A`/`U6B`, `ROM0`/`ROM1`) chips in memory to match combined catalog ROMs, and matches 16-bit byte-swapped, doubled 512 KB (`27C400`), and Cloanto-decrypted (with `rom.key`) variants via alternate MD5s.
+- **Valid ROMs Not in Catalog Section:** Classifies valid unlisted, experimental, or patched Kickstarts and split chips cleanly with detected version, size, and native checksum status — plus one-click **Inspect** buttons — instead of flagging them as false checksum mismatches or mystery unrecognized files.
+- **Segmented Picker Polish:** Added `.labelsHidden()` to Settings, ROM Workshop, Boot Screen Editor, and Emulator Export segmented pickers (removing the stray `"Settings Section"` label).
+- **Tests:** Added 3 regression unit tests (**73/73 passing**).
+
 ## 3.2.1 (Build 13) — 2026-12-29
 
 - **Modal ROM Workshop Dialog:** Moved **ROM Workshop** out of the 3-column split-view detail pane into its own spacious modal sheet (`980×680` min / `1080×740` ideal) with `Done` (`Esc`), matching `Compare ROMs`, `Export for Emulator`, and `Settings`. Opening and closing the Workshop now preserves your active sidebar and detail navigation state.

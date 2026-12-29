@@ -43,6 +43,7 @@ struct EmulatorExportSheet: View {
                         }
                     }
                     .pickerStyle(.segmented)
+                    .labelsHidden()
                     .frame(maxWidth: 240)
                 }
 
