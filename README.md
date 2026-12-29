@@ -1,46 +1,40 @@
 # Amiga ROM Explorer
 
-Native macOS atlas for Commodore Amiga Kickstart, extended ROM, boot ROM, bootstrap, and cartridge firmware — with optional local ROM matching and Ollama deep research.
+Native macOS Amiga Kickstart ROM and firmware atlas — browse a shipped reference catalog, map ROMs to Amiga hardware, match your local ROM folder by checksum, and optionally enrich profiles with local Ollama.
 
-[![Download Latest Release](https://img.shields.io/github/v/release/GINNOV/AmigaROMExplorer?label=Download%20Latest%20Release&style=for-the-badge&color=2ea043)](https://github.com/GINNOV/AmigaROMExplorer/releases/latest)
-
-## Features
-
-- Shipped reference catalog of Amiga firmware entries and offline research profiles (no ROM files required).
-- Hardware mapping across A1000, A500/A500+, A600/A600HD, A1200, A2000, A3000, A4000/A4000T, CDTV, CD32, and A570.
-- Optional local ROM folder scanning with streaming MD5 checksum matching and mismatch/archive reporting.
-- Optional local LLM enrichment via [Ollama](https://ollama.com).
+[![Download Latest Release](https://img.shields.io/github/v/release/GINNOV/AmigaROMExplorer?label=Download%20Latest%20Release&style=for-the-badge&color=2ea043)](https://github.com/GINNOV/AmigaROMExplorer/releases/latest) [![ginnov.github.io](https://img.shields.io/badge/Website-ginnov.github.io-6e40c9?style=for-the-badge)](https://ginnov.github.io)
 
 ## Install
 
-Requires **macOS 15 or later**. Download the latest DMG from [Releases](https://github.com/GINNOV/AmigaROMExplorer/releases/latest) and drag **Amiga ROM Explorer** into **Applications**.
+Requires **macOS 15 or later**. Download the latest universal (Apple silicon & Intel) DMG from [Releases](https://github.com/GINNOV/AmigaROMExplorer/releases/latest) and drag **AmigaROMExplorer.app** into **Applications**.
 
-## Building & Testing
+Because the app is not notarized with Apple, macOS may block the first launch — remove quarantine with `xattr -rc "/Applications/AmigaROMExplorer.app"` or drag it onto [Sentinel](https://github.com/alienator88/Sentinel) (**Unquarantine** only, not self-sign). Once installed, updates are built in via **Amiga ROM Explorer → Check for Updates…**.
 
-Open `AmigaROMExplorer.xcodeproj` in Xcode, or run unit tests from the terminal:
+## Want to build or tweak the code yourself?
 
-```bash
-xcodebuild test \
-  -project AmigaROMExplorer.xcodeproj \
-  -scheme AmigaROMExplorer \
-  -destination 'platform=macOS' \
-  -only-testing:AmigaROMExplorerTests
+Give this to your coding agent to get Amiga ROM Explorer built and running locally if you want to massage the code yourself:
+
+```text
+Clone https://github.com/GINNOV/AmigaROMExplorer and build and test AmigaROMExplorer.xcodeproj on macOS 15+ (the Sparkle SwiftPM dependency resolves automatically and the reference catalog is bundled in AmigaROMExplorer/Resources/). Launch the app and let me know when it's ready to edit.
 ```
 
-To regenerate the bundled research profiles from a manifest (without altering `checksums.tsv` unless local ROM files sit beside the manifest):
+## More in the Amiga Suite
 
-```bash
-MANIFEST_PATH=AmigaROMExplorer/Resources/manifest.tsv ./Scripts/generate_bundled_catalog.sh
-```
+Part of the open-source Amiga tools collection at [ginnov.github.io](https://ginnov.github.io):
 
-To package a universal Release DMG and sign the Sparkle appcast update:
+| Project | What it does |
+| --- | --- |
+| [ADFinder](https://github.com/GINNOV/ADFinder) | Finder-style macOS manager for Amiga ADF and HDF disk images |
+| [AuDeluxe](https://github.com/GINNOV/AuDeluxe) | macOS tracker-module player, WAV converter & Quick Look previewer |
+| [PixDeluxe](https://github.com/GINNOV/PixDeluxe) | macOS viewer, browser & batch converter for Amiga IFF/ILBM/PBM images |
+| [IFFViewer](https://github.com/GINNOV/IFFViewer) | Finder thumbnails & Spacebar Quick Look previews for Amiga IFF images |
+| [AmigaPlayground](https://github.com/GINNOV/AmigaPlayground) | Native macOS 68k assembly IDE with local AI & emulator integration |
+| [AmigaLoginScreen](https://github.com/GINNOV/AmigaLoginScreen) | Classic Kickstart boot screens as macOS wallpaper & lock screen |
+| [send2adf](https://github.com/GINNOV/send2adf) | Lightweight C CLI to package files into bootable ADF disk images |
+| [swiftlibIFF](https://github.com/GINNOV/swiftlibIFF) | Memory-safe Swift Package for decoding Amiga IFF/ILBM/PBM images |
+| [aMiLa](https://github.com/GINNOV/aMiLa) | Amiga 68k AI fine-tuning suite, dataset corpus & vAmigaWeb MCP server |
+| [amiga-tutorials](https://github.com/GINNOV/amiga-tutorials) | Amiga 68k assembly tutorials & starter project |
 
-```bash
-./distribution/build_and_package.sh --no-bump
-```
+## Links & License
 
-Pass `--regenerate-catalog` to refresh bundled research profiles before archiving, and set `SPARKLE_PRIVATE_KEY` or `SPARKLE_PRIVATE_KEY_PATH` (or have the signing key in Keychain).
-
-## License
-
-See [LICENSE](LICENSE). Amiga ROM Explorer never distributes copyrighted ROM images.
+- [Amiga tools hub](https://ginnov.github.io/littlethings/amiga/index.html) · [Releases](https://github.com/GINNOV/AmigaROMExplorer/releases/latest) · [LICENSE](LICENSE) (Amiga ROM Explorer never distributes copyrighted ROM images)
