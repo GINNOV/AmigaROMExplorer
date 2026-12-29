@@ -2,11 +2,7 @@
   "compatibilityNotes" : "Verify slot compatibility with target hardware.",
   "contentsDescription" : "Cartridge-resident tools and boot-time utilities.",
   "hardwareIDs" : [
-    "action",
-    "cartridge",
-    "iv",
-    "pro",
-    "super"
+
   ],
   "history" : "Early 1990s third-party cartridge from GameWorks.",
   "notableLibraries" : [
@@ -14,7 +10,7 @@
   ],
   "purpose" : "System enhancement and game-related tooling.",
   "researchSource" : "knowledgeBase",
-  "researchedAt" : 803408194.754758,
+  "researchedAt" : 820235453.588945,
   "romID" : "cartridges\/action-cartridge-super-iv-pro\/v4-3\/standard\/action-cartridge-super-iv-pro-v4-3-1992-gameworks.rom",
   "summary" : "GameWorks Action Cartridge Super IV Pro utility ROM.",
   "technicalInsights" : [

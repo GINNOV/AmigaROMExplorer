@@ -30,7 +30,7 @@ struct ROMDetailView: View {
             .tint(AmigaTheme.accentOrange)
             .accessibilityIdentifier(UITestingSupport.AccessibilityID.Research.researchAll)
 
-            if let message = viewModel.bulkResearchFeedback ?? research.bulkResearchMessage {
+            if let message = research.bulkResearchMessage {
                 Text(message)
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -175,7 +175,7 @@ struct ROMDetailView: View {
         ResearchSectionView(title: "Compatibility", symbol: "checkmark.shield", content: research.compatibilityNotes)
 
         HStack {
-            Text("Source: \(research.researchSource.rawValue)")
+            Text("Source: \(research.researchSource.displayLabel)")
             Spacer()
             Text(research.researchedAt.formatted(date: .abbreviated, time: .shortened))
         }
@@ -267,17 +267,19 @@ struct ROMHeroHeader: View {
                 statusChip
             }
 
-            HStack(spacing: 10) {
-                if !item.versionLabel.isEmpty {
-                    StatPill(title: "Version", value: item.versionLabel, symbol: "number")
-                }
-                StatPill(title: "Variant", value: item.humanizedVariant, symbol: "slider.horizontal.3")
-                StatPill(title: "On Disk", value: item.isOnDisk ? "Yes" : "No", symbol: item.isOnDisk ? "checkmark.circle" : "xmark.circle")
-                if let year = item.parsed.year {
-                    StatPill(title: "Year", value: String(year), symbol: "calendar")
-                }
-                if let publisher = item.parsed.publisher {
-                    StatPill(title: "Publisher", value: publisher, symbol: "building.2")
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    if !item.versionLabel.isEmpty {
+                        StatPill(title: "Version", value: item.versionLabel, symbol: "number")
+                    }
+                    StatPill(title: "Variant", value: item.humanizedVariant, symbol: "slider.horizontal.3")
+                    StatPill(title: "On Disk", value: item.isOnDisk ? "Yes" : "No", symbol: item.isOnDisk ? "checkmark.circle" : "xmark.circle")
+                    if let year = item.parsed.year {
+                        StatPill(title: "Year", value: String(year), symbol: "calendar")
+                    }
+                    if let publisher = item.parsed.publisher {
+                        StatPill(title: "Publisher", value: publisher, symbol: "building.2")
+                    }
                 }
             }
         }

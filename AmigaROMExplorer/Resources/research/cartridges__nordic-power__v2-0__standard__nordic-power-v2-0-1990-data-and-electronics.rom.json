@@ -2,8 +2,7 @@
   "compatibilityNotes" : "Typically A500-class machines with side expansion slot.",
   "contentsDescription" : "Utility ROM with power-user tools and system enhancements.",
   "hardwareIDs" : [
-    "nordic",
-    "power"
+
   ],
   "history" : "Popular in European Amiga scenes during 1989–1990.",
   "notableLibraries" : [
@@ -11,7 +10,7 @@
   ],
   "purpose" : "Adds convenience utilities and enhancements when the cartridge is inserted at boot.",
   "researchSource" : "knowledgeBase",
-  "researchedAt" : 803408194.800959,
+  "researchedAt" : 820235453.632019,
   "romID" : "cartridges\/nordic-power\/v2-0\/standard\/nordic-power-v2-0-1990-data-and-electronics.rom",
   "summary" : "Nordic Power expansion cartridge firmware by Data & Electronics.",
   "technicalInsights" : [

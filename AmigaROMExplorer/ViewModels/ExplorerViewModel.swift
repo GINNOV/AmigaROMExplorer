@@ -1,6 +1,22 @@
 import Foundation
 import Observation
 
+enum OllamaConnectionStatus: Equatable, Sendable {
+    case notTested
+    case testing
+    case reachable
+    case unreachable(String)
+
+    var message: String {
+        switch self {
+        case .notTested: "Not tested"
+        case .testing: "Testing…"
+        case .reachable: "Ollama is reachable."
+        case .unreachable(let reason): reason
+        }
+    }
+}
+
 @MainActor
 @Observable
 final class ExplorerViewModel {
@@ -15,17 +31,19 @@ final class ExplorerViewModel {
     var enableSubAgents: Bool
     var prefetchResearch: Bool
     var showOnboarding: Bool
-    var ollamaStatusMessage: String = "Not tested"
-    var isTestingOllama = false
-    var bulkResearchFeedback: String?
+    var ollamaStatus: OllamaConnectionStatus = .notTested
 
-    let catalog = ROMCatalogStore()
+    var isTestingOllama: Bool { ollamaStatus == .testing }
+    var ollamaStatusMessage: String { ollamaStatus.message }
+
+    let catalog: ROMCatalogStore
     let research: ROMResearchService
 
     init() {
         let uiTesting = UITestingSupport.isActive
+        let initialFirmwareURL = AppSettings.firmwareDirectoryURL()
 
-        firmwareDirectoryPath = AppSettings.firmwareDirectoryURL()?.path ?? ""
+        firmwareDirectoryPath = initialFirmwareURL?.path ?? ""
         catalogMode = AppSettings.catalogMode
         ollamaBaseURL = UserDefaults.standard.string(forKey: AppSettings.ollamaBaseURLKey) ?? AppSettings.defaultOllamaBaseURL
         ollamaModel = UserDefaults.standard.string(forKey: AppSettings.ollamaModelKey) ?? AppSettings.defaultOllamaModel
@@ -43,13 +61,13 @@ final class ExplorerViewModel {
         }
 
         enableSubAgents = resolvedEnableSubAgents
+        catalog = ROMCatalogStore(localFirmwareDirectory: initialFirmwareURL)
         research = ROMResearchService(
             autoHydrate: true,
             runsAgents: !uiTesting,
             useSubAgents: resolvedEnableSubAgents
         )
 
-        catalog.updateLocalDirectory(AppSettings.firmwareDirectoryURL())
         catalog.reload()
     }
 
@@ -58,6 +76,7 @@ final class ExplorerViewModel {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else { return base }
 
+        let loweredQuery = query.lowercased()
         return base.filter { item in
             let haystack = [
                 item.displayTitle,
@@ -68,7 +87,7 @@ final class ExplorerViewModel {
                 item.versionLabel
             ].joined(separator: " ").lowercased()
 
-            return haystack.contains(query.lowercased())
+            return haystack.contains(loweredQuery)
         }
     }
 
@@ -78,14 +97,11 @@ final class ExplorerViewModel {
     }
 
     var categoryCounts: [ROMCategory: Int] {
-        Dictionary(grouping: catalog.items, by: \.category).mapValues(\.count)
+        catalog.categoryCounts
     }
 
     var hardwareModelCounts: [(model: HardwareModel, count: Int)] {
-        HardwareModel.catalog.compactMap { model in
-            let count = catalog.items(for: nil, hardwareModel: model).count
-            return count > 0 ? (model, count) : nil
-        }
+        catalog.hardwareModelCounts
     }
 
     var listTitle: String {
@@ -135,6 +151,11 @@ final class ExplorerViewModel {
         catalog.updateLocalDirectory(firmwareDirectoryPath.isEmpty ? nil : URL(fileURLWithPath: firmwareDirectoryPath, isDirectory: true))
     }
 
+    func prefetchIfEnabled() {
+        guard prefetchResearch, !UITestingSupport.isActive, !catalog.items.isEmpty else { return }
+        research.prefetch(items: catalog.items)
+    }
+
     func select(_ item: ROMCatalogItem?) {
         selectedItemID = item?.id
     }
@@ -142,7 +163,6 @@ final class ExplorerViewModel {
     func researchAll(forceRefresh: Bool = false) {
         persistSettings()
         research.researchAll(items: catalog.items, forceRefresh: forceRefresh)
-        bulkResearchFeedback = research.bulkResearchMessage
     }
 
     func setLocalFirmwareDirectory(_ path: String?) {
@@ -171,14 +191,19 @@ final class ExplorerViewModel {
     }
 
     func testOllamaConnection() {
-        isTestingOllama = true
-        ollamaStatusMessage = "Testing…"
+        ollamaStatus = .testing
         let client = OllamaClient(baseURL: ollamaBaseURL, model: ollamaModel)
+        let configuredURL = ollamaBaseURL
 
         Task {
+            if client.baseURL == nil {
+                ollamaStatus = .unreachable("Invalid Ollama URL: \(configuredURL)")
+                return
+            }
             let available = await client.isAvailable()
-            ollamaStatusMessage = available ? "Ollama is reachable." : "Could not reach Ollama at \(ollamaBaseURL)."
-            isTestingOllama = false
+            ollamaStatus = available
+                ? .reachable
+                : .unreachable("Could not reach Ollama at \(configuredURL).")
         }
     }
 

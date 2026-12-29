@@ -4,12 +4,14 @@ import SwiftUI
 struct AmigaROMExplorerApp: App {
     @Environment(\.openWindow) private var openWindow
     @State private var viewModel = ExplorerViewModel()
-    private let updaterController = UpdaterController(startingUpdater: !UITestingSupport.isActive)
+    @StateObject private var updaterController = UpdaterController(startingUpdater: !UITestingSupport.isActive)
 
     init() {
+        #if DEBUG
         if CommandLine.arguments.contains("--export-bundled-cache") {
             runBundledCacheExport()
         }
+        #endif
     }
 
     var body: some Scene {
@@ -54,6 +56,7 @@ struct AmigaROMExplorerApp: App {
 
         Window("About Amiga ROM Explorer", id: "about") {
             AboutView()
+                .preferredColorScheme(.dark)
         }
         .windowResizability(.contentSize)
     }
@@ -67,24 +70,39 @@ struct AmigaROMExplorerApp: App {
         }
     }
 
+    #if DEBUG
     private func runBundledCacheExport() {
-        guard let outputIndex = CommandLine.arguments.firstIndex(of: "--export-bundled-cache"),
-              CommandLine.arguments.count > outputIndex + 1 else {
-            fputs("Usage: AmigaROMExplorer --export-bundled-cache <output-directory>\n", stderr)
-            return
+        let args = CommandLine.arguments
+        guard let outputIndex = args.firstIndex(of: "--export-bundled-cache"),
+              args.count > outputIndex + 1 else {
+            fputs("Usage: AmigaROMExplorer --export-bundled-cache <output-directory> [--manifest <manifest.tsv>]\n", stderr)
+            exit(1)
         }
 
-        let output = URL(fileURLWithPath: CommandLine.arguments[outputIndex + 1], isDirectory: true)
-        let manifestSource = URL(
-            fileURLWithPath: "/Users/megov/code/GitHub/littlethings/Amiga/commodore-amiga-firmware/manifest.tsv",
-            isDirectory: false
-        )
-
-        do {
-            try BundledCacheExporter.export(from: manifestSource, to: output)
-        } catch {
-            fputs("Export failed: \(error.localizedDescription)\n", stderr)
+        let output = URL(fileURLWithPath: args[outputIndex + 1], isDirectory: true)
+        let manifestPath: String?
+        if let manifestIndex = args.firstIndex(of: "--manifest"), args.count > manifestIndex + 1 {
+            manifestPath = args[manifestIndex + 1]
+        } else {
+            manifestPath = ProcessInfo.processInfo.environment["MANIFEST_PATH"]
         }
-        exit(0)
+
+        guard let manifestPath, !manifestPath.isEmpty else {
+            fputs("Error: Specify --manifest <manifest.tsv> or set MANIFEST_PATH.\n", stderr)
+            exit(1)
+        }
+
+        let manifestSource = URL(fileURLWithPath: manifestPath, isDirectory: false)
+        Task {
+            do {
+                try await BundledCacheExporter.export(from: manifestSource, to: output)
+                exit(0)
+            } catch {
+                fputs("Export failed: \(error.localizedDescription)\n", stderr)
+                exit(1)
+            }
+        }
+        dispatchMain()
     }
+    #endif
 }

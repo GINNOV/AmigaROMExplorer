@@ -2,10 +2,7 @@
   "compatibilityNotes" : "Designed for Amiga 500-class hardware.",
   "contentsDescription" : "Professional utility firmware with system tools and enhancements.",
   "hardwareIDs" : [
-    "500",
-    "power",
-    "professional",
-    "x"
+
   ],
   "history" : "Early 1990s third-party expansion competing in the utility cartridge space.",
   "notableLibraries" : [
@@ -13,7 +10,7 @@
   ],
   "purpose" : "Productivity and power-user tooling for A500-series machines.",
   "researchSource" : "knowledgeBase",
-  "researchedAt" : 803408194.801659,
+  "researchedAt" : 820235453.632658,
   "romID" : "cartridges\/x-power-professional-500\/v1-2\/standard\/x-power-professional-500-v1-2-1991-design-and-engineering.rom",
   "summary" : "X-Power Professional 500 cartridge ROM from Design & Engineering.",
   "technicalInsights" : [

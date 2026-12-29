@@ -1,15 +1,30 @@
 import Foundation
 
-struct OllamaClient {
-    let baseURL: URL
+struct OllamaClient: Sendable {
+    private let rawBaseURL: String
+    let baseURL: URL?
     let model: String
 
     init(baseURL: String = AppSettings.defaultOllamaBaseURL, model: String = AppSettings.defaultOllamaModel) {
-        self.baseURL = URL(string: baseURL) ?? URL(string: AppSettings.defaultOllamaBaseURL)!
+        let trimmed = baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.rawBaseURL = trimmed
+        self.baseURL = Self.validatedURL(from: trimmed)
         self.model = model
     }
 
+    private static func validatedURL(from string: String) -> URL? {
+        guard let components = URLComponents(string: string),
+              let scheme = components.scheme?.lowercased(),
+              scheme == "http" || scheme == "https",
+              let host = components.host,
+              !host.isEmpty else {
+            return nil
+        }
+        return components.url
+    }
+
     func isAvailable() async -> Bool {
+        guard let baseURL else { return false }
         var request = URLRequest(url: baseURL.appendingPathComponent("api/tags"))
         request.timeoutInterval = 2
         do {
@@ -21,26 +36,31 @@ struct OllamaClient {
     }
 
     func researchROM(item: ROMCatalogItem, baseline: ROMResearch) async throws -> ROMResearch {
+        guard let baseURL else {
+            throw OllamaError.invalidBaseURL(rawBaseURL)
+        }
+
         let prompt = researchPrompt(item: item, baseline: baseline)
-        let body: [String: Any] = [
-            "model": model,
-            "stream": false,
-            "format": "json",
-            "messages": [
-                ["role": "system", "content": systemPrompt],
-                ["role": "user", "content": prompt]
+        let body = OllamaChatRequest(
+            model: model,
+            stream: false,
+            format: "json",
+            messages: [
+                OllamaChatMessage(role: "system", content: systemPrompt),
+                OllamaChatMessage(role: "user", content: prompt)
             ]
-        ]
+        )
 
         var request = URLRequest(url: baseURL.appendingPathComponent("api/chat"))
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        request.httpBody = try JSONEncoder().encode(body)
         request.timeoutInterval = 120
 
         let (data, response) = try await URLSession.shared.data(for: request)
-        guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
-            throw OllamaError.badResponse
+        let statusCode = (response as? HTTPURLResponse)?.statusCode
+        guard statusCode == 200 else {
+            throw OllamaError.badResponse(statusCode: statusCode)
         }
 
         let decoded = try JSONDecoder().decode(OllamaChatResponse.self, from: data)
@@ -94,10 +114,38 @@ struct OllamaClient {
         """
     }
 
-    enum OllamaError: Error {
-        case badResponse
+    enum OllamaError: LocalizedError {
+        case invalidBaseURL(String)
+        case badResponse(statusCode: Int?)
         case invalidPayload
+
+        var errorDescription: String? {
+            switch self {
+            case .invalidBaseURL(let url):
+                "Invalid Ollama URL: \(url.isEmpty ? "(empty)" : url)"
+            case .badResponse(let statusCode):
+                if let statusCode {
+                    "Ollama returned HTTP \(statusCode)."
+                } else {
+                    "Ollama returned an unexpected response."
+                }
+            case .invalidPayload:
+                "Ollama returned a response that could not be decoded as UTF-8 JSON."
+            }
+        }
     }
+}
+
+private struct OllamaChatRequest: Encodable {
+    let model: String
+    let stream: Bool
+    let format: String
+    let messages: [OllamaChatMessage]
+}
+
+private struct OllamaChatMessage: Encodable {
+    let role: String
+    let content: String
 }
 
 private struct OllamaChatResponse: Decodable {

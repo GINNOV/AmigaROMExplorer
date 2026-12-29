@@ -2,8 +2,7 @@
   "compatibilityNotes" : "Must match host machine cartridge slot (A500\/A600\/A1200 variants differ).",
   "contentsDescription" : "Menu-driven 68k code mapped into cartridge address space with hooks into Exec and DOS.",
   "hardwareIDs" : [
-    "action",
-    "replay"
+
   ],
   "history" : "Action Replay Mk I–III defined the commercial freezer market from 1989 through the early 1990s.",
   "notableLibraries" : [
@@ -11,7 +10,7 @@
   ],
   "purpose" : "Development, game backup, and memory inspection on connected Amiga models.",
   "researchSource" : "knowledgeBase",
-  "researchedAt" : 803408194.756334,
+  "researchedAt" : 820235453.590357,
   "romID" : "cartridges\/action-replay\/mk-i\/v1-5\/standard\/action-replay-mk-i-v1-5-1989-datel-electronics.rom",
   "summary" : "Datel Action Replay freezer\/cartridge ROM. Provides memory monitor, disk copier, trainer tools, and early cheat features.",
   "technicalInsights" : [

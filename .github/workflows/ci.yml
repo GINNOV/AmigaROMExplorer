@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    uses: GINNOV/littlethings/.github/workflows/reusable-macos-xcode-ci.yml@master
+    with:
+      project: AmigaROMExplorer.xcodeproj
+      debug_scheme: AmigaROMExplorer
+      release_scheme: "AmigaROMExplorer - Release"
+      run_tests: true
+      verify_universal_binaries: |
+        AmigaROMExplorer.app/Contents/MacOS/AmigaROMExplorer

@@ -20,9 +20,10 @@ struct ContentView: View {
         }
         .searchable(text: $viewModel.searchText, prompt: "Search ROMs, machines, versions…")
         .task {
-            if viewModel.catalog.items.isEmpty {
-                viewModel.reloadCatalog()
+            if viewModel.catalog.items.isEmpty && !viewModel.catalog.isLoading {
+                await viewModel.catalog.reloadAsync()
             }
+            viewModel.prefetchIfEnabled()
         }
         .accessibilityIdentifier(UITestingSupport.AccessibilityID.explorerRoot)
     }

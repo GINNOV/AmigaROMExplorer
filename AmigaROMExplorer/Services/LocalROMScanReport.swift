@@ -49,7 +49,7 @@ struct LocalROMScanReport: Equatable, Sendable {
 
         if !skippedArchiveFiles.isEmpty {
             let count = skippedArchiveFiles.count
-            parts.append("\(count) skipped (.zip)")
+            parts.append("\(count) skipped archive\(count == 1 ? "" : "s")")
         }
 
         return parts.joined(separator: " · ")
@@ -69,42 +69,44 @@ enum LocalROMScanner {
     static let archiveExtensions: Set<String> = ["zip", "7z", "rar", "lha", "lzx"]
 
     static func scan(root: URL) -> LocalROMScanBundle {
-        LocalROMScanBundle(
-            index: LocalROMIndex.build(root: root),
-            skippedArchives: collectSkippedArchives(root: root)
-        )
+        scanSinglePass(root: root)
     }
 
-    private static func collectSkippedArchives(root: URL) -> [ScannedROMFileSummary] {
+    static func scanSinglePass(root: URL) -> LocalROMScanBundle {
         let manager = FileManager.default
         guard let enumerator = manager.enumerator(
             at: root,
-            includingPropertiesForKeys: [.isRegularFileKey, .fileSizeKey],
+            includingPropertiesForKeys: [.isRegularFileKey, .isDirectoryKey, .fileSizeKey, .contentModificationDateKey],
             options: [.skipsHiddenFiles, .skipsPackageDescendants]
         ) else {
-            return []
+            return LocalROMScanBundle(index: .empty, skippedArchives: [])
         }
 
+        var files: [LocalROMFile] = []
         var skipped: [ScannedROMFileSummary] = []
+
         for case let fileURL as URL in enumerator {
             let ext = fileURL.pathExtension.lowercased()
-            guard archiveExtensions.contains(ext) else { continue }
-
-            let values = try? fileURL.resourceValues(forKeys: [.isRegularFileKey, .isDirectoryKey, .fileSizeKey])
-            if values?.isDirectory == true { continue }
-            if values?.isRegularFile == false { continue }
-
-            skipped.append(
-                ScannedROMFileSummary(
-                    url: fileURL,
-                    displayName: fileURL.lastPathComponent,
-                    md5: "",
-                    byteCount: values?.fileSize ?? 0
+            if archiveExtensions.contains(ext) {
+                let values = try? fileURL.resourceValues(forKeys: [.isRegularFileKey, .isDirectoryKey, .fileSizeKey])
+                if values?.isDirectory == true || values?.isRegularFile == false { continue }
+                skipped.append(
+                    ScannedROMFileSummary(
+                        url: fileURL,
+                        displayName: fileURL.lastPathComponent,
+                        md5: "",
+                        byteCount: values?.fileSize ?? 0
+                    )
                 )
-            )
+            } else if LocalROMIndex.isFirmwareFile(fileURL) {
+                if let file = LocalROMIndex.inspect(fileURL) {
+                    files.append(file)
+                }
+            }
         }
 
-        return skipped.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+        skipped.sort { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+        return LocalROMScanBundle(index: LocalROMIndex.index(from: files), skippedArchives: skipped)
     }
 }
 
@@ -235,8 +237,8 @@ enum LocalROMScanAnalyzer {
 
             let overlaps = aliasKeys.contains { key in
                 let normalizedKey = LocalROMIndex.normalizeName(key)
-                return file.normalizedName.contains(normalizedKey)
-                    || normalizedKey.contains(file.normalizedName)
+                guard normalizedKey.count >= 4 else { return false }
+                return file.normalizedName == normalizedKey || file.normalizedName.contains(normalizedKey)
             }
             guard overlaps else { continue }
 

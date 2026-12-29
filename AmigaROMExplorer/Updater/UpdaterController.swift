@@ -1,7 +1,10 @@
+import Combine
 import Sparkle
 
-final class UpdaterController {
+@MainActor
+final class UpdaterController: ObservableObject {
     private let updaterController: SPUStandardUpdaterController
+    @Published private(set) var canCheckForUpdates = false
 
     init(startingUpdater: Bool = true) {
         updaterController = SPUStandardUpdaterController(
@@ -9,6 +12,8 @@ final class UpdaterController {
             updaterDelegate: nil,
             userDriverDelegate: nil
         )
+        updaterController.updater.publisher(for: \.canCheckForUpdates)
+            .assign(to: &$canCheckForUpdates)
     }
 
     func checkForUpdates() {

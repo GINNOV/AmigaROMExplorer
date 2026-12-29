@@ -12,7 +12,7 @@ struct LocalROMScanSummaryView: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             if showMatchedCount {
-                Text("\(report.matchedCatalogEntries) of catalog entries linked to files on disk")
+                Text("\(report.matchedCatalogEntries) catalog \(report.matchedCatalogEntries == 1 ? "entry" : "entries") linked to files on disk")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

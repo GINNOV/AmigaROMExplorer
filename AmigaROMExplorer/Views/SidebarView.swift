@@ -63,13 +63,6 @@ struct SidebarView: View {
                     .accessibilityIdentifier(UITestingSupport.AccessibilityID.Research.cachedProfiles)
                     .accessibilityValue("\(research.completedCount)")
 
-                if research.isCacheReady {
-                    Text("Cache ready")
-                        .font(.system(size: 1))
-                        .opacity(0.01)
-                        .accessibilityIdentifier(UITestingSupport.AccessibilityID.Research.cacheReady)
-                        .accessibilityLabel("Cache ready")
-                }
                 Label("\(research.activeAgentCount) active agents", systemImage: "antenna.radiowaves.left.and.right")
 
                 if research.activeAgentCount > 0 || research.queuedResearchCount > 0 {
@@ -84,7 +77,7 @@ struct SidebarView: View {
                     .accessibilityIdentifier(UITestingSupport.AccessibilityID.Research.researchInProgress)
                 }
 
-                if let message = viewModel.bulkResearchFeedback ?? research.bulkResearchMessage {
+                if let message = research.bulkResearchMessage {
                     Text(message)
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -97,7 +90,7 @@ struct SidebarView: View {
                 }
                 .buttonStyle(.borderless)
                 .foregroundStyle(AmigaTheme.accentOrange)
-                .disabled(research.activeAgentCount > 0)
+                .disabled(research.activeAgentCount > 0 || research.queuedResearchCount > 0)
                 .accessibilityIdentifier(UITestingSupport.AccessibilityID.Research.refreshMissing)
 
                 if viewModel.enableSubAgents {
@@ -106,7 +99,7 @@ struct SidebarView: View {
                     }
                     .buttonStyle(.borderless)
                     .foregroundStyle(AmigaTheme.accentCyan)
-                    .disabled(research.activeAgentCount > 0)
+                    .disabled(research.activeAgentCount > 0 || research.queuedResearchCount > 0)
                     .accessibilityIdentifier(UITestingSupport.AccessibilityID.Research.reresearchAll)
                 }
             }

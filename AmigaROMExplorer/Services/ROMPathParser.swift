@@ -55,11 +55,14 @@ enum ROMPathParser {
 
     private static func extractMachinePath(components: [String], category: ROMCategory) -> String {
         switch category {
-        case .kickstart, .extendedROM:
+        case .kickstart:
             return components.count > 2 ? components[2] : "common"
-        case .bootROM, .bootstrap:
+        case .extendedROM, .bootROM, .bootstrap:
             return components.count > 1 ? components[1] : "common"
         case .cartridges:
+            if components.count > 4 {
+                return components[2]
+            }
             return components.count > 1 ? components[1] : "unknown"
         case .other:
             return "other"
@@ -68,14 +71,18 @@ enum ROMPathParser {
 
     private static func extractVariantLabel(components: [String], category: ROMCategory, fileName: String) -> String {
         let folderVariant: String? = switch category {
-        case .kickstart, .extendedROM:
-            components.count > 3 ? components[3] : "standard"
-        case .bootROM:
+        case .kickstart, .extendedROM, .bootROM:
             components.count > 3 ? components[3] : "standard"
         case .bootstrap:
             components.count > 2 ? components[2] : "standard"
         case .cartridges:
-            components.count > 3 ? components[3] : "standard"
+            if components.count >= 5 {
+                components[components.count - 2]
+            } else if components.count > 3 {
+                components[3]
+            } else {
+                "standard"
+            }
         case .other:
             "standard"
         }
@@ -198,11 +205,42 @@ enum ROMPathParser {
             }
         }
 
+        if category == .extendedROM, components.count > 2 {
+            let candidate = components[2]
+            if candidate.hasPrefix("v") || candidate.hasPrefix("r") {
+                return formatToken(candidate)
+            }
+        }
+
         if category == .bootROM, components.count > 2 {
             let candidate = components[2]
             if candidate.hasPrefix("v") || candidate.contains("r") {
                 return formatToken(candidate)
             }
+        }
+
+        if category == .cartridges {
+            if components.count >= 5 {
+                let candidate = components[3]
+                if candidate == "unknown-version" {
+                    return ""
+                }
+                if candidate.hasPrefix("v") || candidate.hasPrefix("r") {
+                    return formatToken(candidate)
+                }
+            } else if components.count >= 4 {
+                let candidate = components[2]
+                if candidate == "unknown-version" {
+                    return ""
+                }
+                if candidate.hasPrefix("v") || candidate.hasPrefix("r") {
+                    return formatToken(candidate)
+                }
+            }
+            if let match = source.range(of: #"v\d[\d\.\-]*"#, options: .regularExpression) {
+                return formatToken(String(source[match]))
+            }
+            return ""
         }
 
         if let match = source.range(of: #"v\d[\d\.\-]*"#, options: .regularExpression) {
@@ -223,25 +261,28 @@ enum ROMPathParser {
 
     private static func extractHardwareTokens(machinePath: String, source: String, fileName: String) -> [String] {
         var tokens = machinePath
+            .lowercased()
+            .replacingOccurrences(of: "a500+", with: "a500plus")
             .split(separator: "-")
-            .map { String($0).lowercased() }
+            .map(String.init)
             .filter { !$0.isEmpty && $0 != "common" && $0 != "standard" && $0 != "unknown" }
 
-        let haystack = "\(source) \(fileName)".lowercased()
-        for model in HardwareModel.catalog {
-            if haystack.contains(model.id) {
-                tokens.append(model.id)
-            }
+        let knownIDs = Set(HardwareModel.catalog.map(\.id))
+        tokens = tokens.filter { knownIDs.contains($0) }
+
+        let haystackTokens = HardwareModel.tokens(in: "\(machinePath) \(source) \(fileName)")
+        for model in HardwareModel.catalog where haystackTokens.contains(model.id) {
+            tokens.append(model.id)
         }
 
         return Array(Set(tokens)).sorted()
     }
 
     private static func extractPublisher(from source: String, fileName: String) -> String? {
-        let pattern = #"\((\d{4}|19\d{2}|20\d{2})\)\(([^)]+)\)"#
+        let pattern = #"\((?:(?:19|20)\d{2}(?:-\d{2})?|(?:19|20)\dx)\)\(([^)]+)\)"#
         if let regex = try? NSRegularExpression(pattern: pattern),
            let match = regex.firstMatch(in: source, range: NSRange(source.startIndex..., in: source)),
-           let range = Range(match.range(at: 2), in: source) {
+           let range = Range(match.range(at: 1), in: source) {
             return String(source[range])
         }
 
@@ -252,26 +293,50 @@ enum ROMPathParser {
 
     private static func extractYear(from source: String, fileName: String) -> Int? {
         let haystack = "\(source) \(fileName)"
-        let pattern = #"(19|20)\d{2}"#
-        guard let regex = try? NSRegularExpression(pattern: pattern),
-              let match = regex.firstMatch(in: haystack, range: NSRange(haystack.startIndex..., in: haystack)),
-              let range = Range(match.range, in: haystack) else {
-            return nil
+        let patterns = [
+            #"\(((?:19|20)\d{2})(?:-\d{2})?\)"#,
+            #"(?<![A-Za-z0-9])((?:19|20)\d{2})(?![A-Za-z0-9])"#
+        ]
+        for pattern in patterns {
+            if let regex = try? NSRegularExpression(pattern: pattern),
+               let match = regex.firstMatch(in: haystack, range: NSRange(haystack.startIndex..., in: haystack)),
+               let range = Range(match.range(at: 1), in: haystack),
+               let year = Int(haystack[range]) {
+                return year
+            }
         }
-        return Int(haystack[range])
+        return nil
     }
 
     private static func extractDumpQuality(variant: String, fileName: String, source: String) -> ParsedROMMetadata.DumpQuality {
         let combined = "\(variant) \(fileName) \(source)".lowercased()
-        if combined.contains("good") || combined.contains("[!]") { return .good }
-        if combined.contains("beta") { return .beta }
-        if combined.contains("developer") { return .developer }
-        if combined.contains("hack") || combined.contains("-h-") || combined.contains("[h") { return .hack }
-        if combined.contains("modified") || combined.contains("[m]") || combined.contains("-m.") { return .modified }
-        if combined.contains("encrypted") { return .encrypted }
-        if combined.contains("overdump") || combined.contains("-o-") { return .overdump }
-        if combined.contains("bad-dump") || combined.contains("[b]") { return .badDump }
-        if combined.contains("[u]") || variant == "unknown" { return .unknown }
+        if combined.contains("bad-dump") || combined.contains("[b]") || combined.contains("[b ") || combined.contains("b-ftp") {
+            return .badDump
+        }
+        if combined.contains("overdump") || combined.contains("-o-") || combined.contains("[o]") {
+            return .overdump
+        }
+        if combined.contains("encrypted") {
+            return .encrypted
+        }
+        if combined.contains("beta") {
+            return .beta
+        }
+        if combined.contains("developer") {
+            return .developer
+        }
+        if combined.contains("hack") || combined.contains("-h-") || combined.contains("[h") {
+            return .hack
+        }
+        if combined.contains("modified") || combined.contains("[m]") || combined.contains("-m.") {
+            return .modified
+        }
+        if combined.contains("good") || combined.contains("[!]") {
+            return .good
+        }
+        if combined.contains("[u]") || variant == "unknown" {
+            return .unknown
+        }
         return .unknown
     }
 }

@@ -205,14 +205,11 @@ struct SettingsView: View {
     }
 
     private var ollamaStatusColor: Color {
-        let message = viewModel.ollamaStatusMessage.lowercased()
-        if message.contains("reachable") {
-            return .green
+        switch viewModel.ollamaStatus {
+        case .reachable: .green
+        case .unreachable: .orange
+        case .notTested, .testing: .secondary
         }
-        if message.contains("could not") || message.contains("fail") {
-            return .orange
-        }
-        return .secondary
     }
 
     private func settingsField(_ title: String, text: Binding<String>) -> some View {
@@ -280,7 +277,8 @@ struct SettingsView: View {
         panel.allowsMultipleSelection = false
         panel.message = "Select your local Amiga firmware folder"
 
-        if panel.runModal() == .OK, let url = panel.url {
+        panel.begin { response in
+            guard response == .OK, let url = panel.url else { return }
             viewModel.catalogMode = .localLibrary
             viewModel.setLocalFirmwareDirectory(url.path)
         }

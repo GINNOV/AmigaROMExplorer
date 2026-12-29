@@ -143,12 +143,20 @@ struct HardwareModel: Identifiable, Hashable, Codable, Sendable {
         )
     ]
 
+    static func tokens(in text: String) -> Set<String> {
+        let normalized = text
+            .lowercased()
+            .replacingOccurrences(of: "a500+", with: "a500plus")
+        let parts = normalized.split { !$0.isLetter && !$0.isNumber }
+        return Set(parts.map(String.init))
+    }
+
     static func resolve(from tokens: [String]) -> [HardwareModel] {
         var seen = Set<String>()
         var models: [HardwareModel] = []
 
         for token in tokens {
-            let key = token.lowercased()
+            let key = token.lowercased().replacingOccurrences(of: "a500+", with: "a500plus")
             if let model = catalog.first(where: { $0.id == key }), seen.insert(model.id).inserted {
                 models.append(model)
             }
@@ -162,7 +170,8 @@ struct HardwareModel: Identifiable, Hashable, Codable, Sendable {
     }
 
     private static func inferFromCompound(_ compound: String) -> [HardwareModel]? {
-        let matches = catalog.filter { compound.contains($0.id) }
+        let foundTokens = tokens(in: compound)
+        let matches = catalog.filter { foundTokens.contains($0.id) }
         return matches.isEmpty ? nil : matches
     }
 }

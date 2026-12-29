@@ -10,11 +10,11 @@
   ],
   "purpose" : "Allows the A1000 to boot despite shipping before mask-programmed Kickstart ROMs were ready.",
   "researchSource" : "knowledgeBase",
-  "researchedAt" : 803408194.758779,
+  "researchedAt" : 820235453.593027,
   "romID" : "bootstrap\/a1000\/unknown\/amiga-1000-rom-bootstrap-1985-commodore-a1000-u.rom",
   "summary" : "Amiga 1000 Write-Control Store (WCS) bootstrap. The A1000 does not have full Kickstart in ROM; instead this tiny loader pulls Kickstart from disk.",
   "technicalInsights" : [
-    "Only 256 bytes of battery-backed WCS are available for the bootstrap path.",
+    "256 KB of volatile Write-Control Store (WCS) RAM holds the disk-loaded Kickstart, initialized by an 8 KB bootstrap ROM.",
     "A1000 emulation requires both bootstrap ROM and a Kickstart disk image.",
     "Preservationists treat bootstrap dumps as essential for accurate A1000 recreation."
   ],

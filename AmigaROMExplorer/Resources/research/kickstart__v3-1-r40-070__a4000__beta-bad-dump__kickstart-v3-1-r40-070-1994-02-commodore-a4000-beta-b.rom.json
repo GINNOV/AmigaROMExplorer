@@ -15,14 +15,14 @@
   ],
   "purpose" : "Stored in ROM (or loaded from disk on early A1000 setups), Kickstart initializes custom chips, brings up Chip RAM, installs core libraries, and hands control to boot media or the Workbench desktop.",
   "researchSource" : "knowledgeBase",
-  "researchedAt" : 803408194.798625,
+  "researchedAt" : 820235453.629399,
   "romID" : "kickstart\/v3-1-r40-070\/a4000\/beta-bad-dump\/kickstart-v3-1-r40-070-1994-02-commodore-a4000-beta-b.rom",
-  "summary" : "Kickstart is the Amiga's resident operating system firmware. This beta image targets Amiga 4000 and provides the Exec kernel, device drivers, Intuition GUI, and DOS library needed to boot Workbench or games.",
+  "summary" : "Kickstart is the Amiga's resident operating system firmware. This bad dump image targets Amiga 4000 and provides the Exec kernel, device drivers, Intuition GUI, and DOS library needed to boot Workbench or games.",
   "technicalInsights" : [
     "512 KB ROM for most 3.x images; some machines need exact revision (r40.068 for A1200).",
     "Beta and hack images document late Commodore engineering.",
     "Manifest status: Installed",
-    "Dump class: Beta — verify behavior before relying on it for production emulation."
+    "Dump class: Bad Dump — verify behavior before relying on it for production emulation."
   ],
   "title" : "Kickstart v3.1 r40.070"
 }

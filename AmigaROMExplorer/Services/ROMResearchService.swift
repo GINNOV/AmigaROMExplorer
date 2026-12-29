@@ -1,32 +1,54 @@
 import Foundation
 
 private actor ResearchAgentPool {
+    private struct Waiter {
+        let id: UUID
+        let continuation: CheckedContinuation<Bool, Never>
+    }
+
     private let maxConcurrent: Int
     private var running = 0
-    private var waiters: [CheckedContinuation<Void, Never>] = []
+    private var waiters: [Waiter] = []
 
     init(maxConcurrent: Int) {
         self.maxConcurrent = maxConcurrent
     }
 
-    func acquire() async {
+    func acquire() async -> Bool {
+        if Task.isCancelled { return false }
+
         if running < maxConcurrent {
             running += 1
-            return
+            return true
         }
 
-        await withCheckedContinuation { continuation in
-            waiters.append(continuation)
+        let waiterID = UUID()
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                if Task.isCancelled {
+                    continuation.resume(returning: false)
+                    return
+                }
+                waiters.append(Waiter(id: waiterID, continuation: continuation))
+            }
+        } onCancel: {
+            Task { await self.cancelWaiter(id: waiterID) }
         }
     }
 
+    private func cancelWaiter(id: UUID) {
+        guard let index = waiters.firstIndex(where: { $0.id == id }) else { return }
+        let waiter = waiters.remove(at: index)
+        waiter.continuation.resume(returning: false)
+    }
+
     func release() {
-        if let next = waiters.first {
-            waiters.removeFirst()
-            next.resume()
-        } else {
-            running = max(0, running - 1)
+        while !waiters.isEmpty {
+            let next = waiters.removeFirst()
+            next.continuation.resume(returning: true)
+            return
         }
+        running = max(0, running - 1)
     }
 
     var activeCount: Int { running }
@@ -47,6 +69,9 @@ final class ROMResearchService {
     private var ollamaClient: OllamaClient
     private var useSubAgents: Bool
     private let runsAgents: Bool
+    private var hydrationTask: Task<Void, Never>?
+    private var activeTasks: [String: Task<Void, Never>] = [:]
+    private var previousCompleted: [String: ROMResearch] = [:]
 
     init(
         autoHydrate: Bool = true,
@@ -66,7 +91,7 @@ final class ROMResearchService {
 
         guard autoHydrate else { return }
 
-        Task {
+        hydrationTask = Task {
             await cache.loadAll()
             await hydrateFromCache()
         }
@@ -77,6 +102,10 @@ final class ROMResearchService {
         useSubAgents = enableSubAgents
     }
 
+    func waitForHydration() async {
+        await hydrationTask?.value
+    }
+
     func hydrateFromCache() async {
         await hydrateFromCache(merging: await cache.allResearch())
     }
@@ -85,17 +114,19 @@ final class ROMResearchService {
         for research in cached {
             switch states[research.romID] ?? .idle {
             case .queued, .researching:
+                previousCompleted[research.romID] = research
                 continue
             case .idle, .failed, .completed:
                 states[research.romID] = .completed(research)
             }
         }
-        completedCount = states.values.filter { if case .completed = $0 { true } else { false } }.count
+        recountCompleted()
         isCacheReady = true
     }
 
     func setState(_ state: ResearchState, for item: ROMCatalogItem) {
         states[item.id] = state
+        recountCompleted()
     }
 
     func state(for item: ROMCatalogItem) -> ResearchState {
@@ -118,12 +149,14 @@ final class ROMResearchService {
         case .idle, .failed:
             states[item.id] = .queued
             spawnAgent(for: item, forceRefresh: forceRefresh)
-        case .completed where forceRefresh:
+        case .completed(let existing) where forceRefresh:
+            previousCompleted[item.id] = existing
             states[item.id] = .queued
             spawnAgent(for: item, forceRefresh: true)
         case .queued, .researching, .completed:
             break
         }
+        queuedResearchCount = ResearchBulkPlanner.queuedCount(in: states)
     }
 
     func prefetch(items: [ROMCatalogItem]) {
@@ -151,6 +184,48 @@ final class ROMResearchService {
         )
     }
 
+    func cancelAllResearch() {
+        let tasks = Array(activeTasks.values)
+        activeTasks.removeAll()
+        for task in tasks {
+            task.cancel()
+        }
+
+        for (id, state) in states {
+            switch state {
+            case .queued, .researching:
+                if let cached = previousCompleted.removeValue(forKey: id) {
+                    states[id] = .completed(cached)
+                } else {
+                    states[id] = .idle
+                }
+            default:
+                break
+            }
+        }
+
+        recountCompleted()
+        queuedResearchCount = ResearchBulkPlanner.queuedCount(in: states)
+        bulkResearchMessage = "Research cancelled."
+    }
+
+    func applyProgress(_ progress: String, for itemID: String) {
+        switch states[itemID] {
+        case .queued, .researching:
+            states[itemID] = .researching(progress: progress)
+            bulkResearchMessage = progress
+        case .completed, .failed, .idle, .none:
+            break
+        }
+    }
+
+    private func recountCompleted() {
+        completedCount = states.values.reduce(0) { count, state in
+            if case .completed = state { return count + 1 }
+            return count
+        }
+    }
+
     private func refreshBulkResearchCompletionState() {
         queuedResearchCount = ResearchBulkPlanner.queuedCount(in: states)
 
@@ -165,30 +240,82 @@ final class ROMResearchService {
     private func spawnAgent(for item: ROMCatalogItem, forceRefresh: Bool = false) {
         guard runsAgents else { return }
 
-        Task {
-            await agentPool.acquire()
-            activeAgentCount = await agentPool.activeCount
-            bulkResearchMessage = "Researching \(item.displayTitle)…"
+        let itemID = item.id
+        let cache = self.cache
+        let ollamaClient = self.ollamaClient
+        let useSubAgents = self.useSubAgents
 
-            let agent = ResearchSubAgent(ollama: ollamaClient, useLLM: useSubAgents)
-            states[item.id] = .researching(progress: "\(agent.name) starting…")
+        let task = Task { [weak self] in
+            guard let self else { return }
+            await self.waitForHydration()
 
-            let result = await agent.research(item: item, forceRefresh: forceRefresh) { progress in
-                Task { @MainActor in
-                    self.states[item.id] = .researching(progress: progress)
-                    self.bulkResearchMessage = progress
+            if Task.isCancelled {
+                self.finishCancelled(itemID: itemID)
+                return
+            }
+
+            if !forceRefresh, case .completed = self.states[itemID] {
+                self.previousCompleted.removeValue(forKey: itemID)
+                self.activeTasks[itemID] = nil
+                self.queuedResearchCount = ResearchBulkPlanner.queuedCount(in: self.states)
+                return
+            }
+
+            let acquired = await self.agentPool.acquire()
+            guard acquired else {
+                self.finishCancelled(itemID: itemID)
+                return
+            }
+
+            defer {
+                Task { [weak self] in
+                    guard let self else { return }
+                    await self.agentPool.release()
+                    self.activeAgentCount = await self.agentPool.activeCount
+                    self.activeTasks[itemID] = nil
+                    self.refreshBulkResearchCompletionState()
                 }
             }
 
-            states[item.id] = .completed(result)
-            completedCount = states.values.compactMap {
-                if case .completed = $0 { return $0 }
-                return nil
-            }.count
+            if Task.isCancelled {
+                self.finishCancelled(itemID: itemID)
+                return
+            }
 
-            await agentPool.release()
-            activeAgentCount = await agentPool.activeCount
-            refreshBulkResearchCompletionState()
+            self.activeAgentCount = await self.agentPool.activeCount
+            self.queuedResearchCount = ResearchBulkPlanner.queuedCount(in: self.states)
+            self.bulkResearchMessage = "Researching \(item.displayTitle)…"
+
+            let agent = ResearchSubAgent(cache: cache, ollama: ollamaClient, useLLM: useSubAgents)
+            self.applyProgress("\(agent.name) starting…", for: itemID)
+
+            let result = await agent.research(item: item, forceRefresh: forceRefresh) { @MainActor [weak self] progress in
+                self?.applyProgress(progress, for: itemID)
+            }
+
+            guard !Task.isCancelled else {
+                self.finishCancelled(itemID: itemID)
+                return
+            }
+
+            self.previousCompleted.removeValue(forKey: itemID)
+            self.states[itemID] = .completed(result)
+            self.recountCompleted()
         }
+
+        activeTasks[itemID] = task
+    }
+
+    private func finishCancelled(itemID: String) {
+        if let cached = previousCompleted.removeValue(forKey: itemID) {
+            states[itemID] = .completed(cached)
+        } else if case .queued = states[itemID] {
+            states[itemID] = .idle
+        } else if case .researching = states[itemID] {
+            states[itemID] = .idle
+        }
+        activeTasks[itemID] = nil
+        recountCompleted()
+        queuedResearchCount = ResearchBulkPlanner.queuedCount(in: states)
     }
 }

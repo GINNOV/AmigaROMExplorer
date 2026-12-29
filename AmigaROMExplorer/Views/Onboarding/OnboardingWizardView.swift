@@ -10,23 +10,25 @@ struct OnboardingWizardView: View {
     private let steps = ["Welcome", "Reference", "ROMs", "Scan", "Ollama", "Ready"]
 
     var body: some View {
-        @Bindable var viewModel = viewModel
-
         ZStack {
             AmigaBackground()
 
             VStack(spacing: 0) {
                 progressHeader
 
-                TabView(selection: $step) {
-                    welcomeStep.tag(0)
-                    referenceStep.tag(1)
-                    getROMsStep.tag(2)
-                    scanStep.tag(3)
-                    ollamaStep.tag(4)
-                    readyStep.tag(5)
+                ScrollView {
+                    Group {
+                        switch step {
+                        case 0: welcomeStep
+                        case 1: referenceStep
+                        case 2: getROMsStep
+                        case 3: scanStep
+                        case 4: ollamaStep
+                        default: readyStep
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
                 }
-                .tabViewStyle(.automatic)
                 .frame(maxHeight: .infinity)
 
                 footer
@@ -34,6 +36,10 @@ struct OnboardingWizardView: View {
             .padding(28)
         }
         .frame(minWidth: 760, minHeight: 620)
+        .onAppear {
+            wantsReferenceOnly = viewModel.catalogMode == .referenceOnly && viewModel.firmwareDirectoryPath.isEmpty
+            wantsOllama = viewModel.enableSubAgents
+        }
     }
 
     private var progressHeader: some View {
@@ -169,7 +175,9 @@ struct OnboardingWizardView: View {
     }
 
     private var ollamaStep: some View {
-        OnboardingCard(
+        @Bindable var viewModel = viewModel
+
+        return OnboardingCard(
             title: "Optional: Ollama sub-agents",
             subtitle: "Deep LLM research runs locally on your Mac. The bundled reference cache already works offline — Ollama only enriches entries that are not cached yet.",
             symbol: "brain"
@@ -185,8 +193,8 @@ struct OnboardingWizardView: View {
 
                 if wantsOllama {
                     VStack(alignment: .leading, spacing: 12) {
-                        TextField("Ollama base URL", text: ollamaURLBinding)
-                        TextField("Model name", text: ollamaModelBinding)
+                        TextField("Ollama base URL", text: $viewModel.ollamaBaseURL)
+                        TextField("Model name", text: $viewModel.ollamaModel)
 
                         Button("Use recommended model (llama3.2)") {
                             viewModel.ollamaBaseURL = AppSettings.defaultOllamaBaseURL
@@ -234,9 +242,11 @@ struct OnboardingWizardView: View {
                     title: "Download and install Ollama",
                     detail: "Install the macOS app, launch it, and keep it running. Ollama lives in the menu bar and serves models at http://127.0.0.1:11434."
                 )
-                Link("Download from ollama.com", destination: URL(string: "https://ollama.com/download")!)
-                    .font(.caption)
-                    .padding(.leading, 30)
+                if let downloadURL = URL(string: "https://ollama.com/download") {
+                    Link("Download from ollama.com", destination: downloadURL)
+                        .font(.caption)
+                        .padding(.leading, 30)
+                }
             }
 
             setupStep(
@@ -325,7 +335,8 @@ struct OnboardingWizardView: View {
                     .tint(AmigaTheme.accentOrange)
             } else {
                 Button("Start Exploring") {
-                    viewModel.completeOnboarding(referenceOnly: wantsReferenceOnly && viewModel.firmwareDirectoryPath.isEmpty)
+                    viewModel.enableSubAgents = wantsOllama
+                    viewModel.completeOnboarding(referenceOnly: wantsReferenceOnly || viewModel.firmwareDirectoryPath.isEmpty)
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(AmigaTheme.accentOrange)
@@ -347,20 +358,6 @@ struct OnboardingWizardView: View {
         }
     }
 
-    private var ollamaURLBinding: Binding<String> {
-        Binding(
-            get: { viewModel.ollamaBaseURL },
-            set: { viewModel.ollamaBaseURL = $0 }
-        )
-    }
-
-    private var ollamaModelBinding: Binding<String> {
-        Binding(
-            get: { viewModel.ollamaModel },
-            set: { viewModel.ollamaModel = $0 }
-        )
-    }
-
     private func chooseFolder() {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
@@ -368,7 +365,8 @@ struct OnboardingWizardView: View {
         panel.allowsMultipleSelection = false
         panel.message = "Select your local Amiga firmware folder"
 
-        if panel.runModal() == .OK, let url = panel.url {
+        panel.begin { response in
+            guard response == .OK, let url = panel.url else { return }
             wantsReferenceOnly = false
             viewModel.setLocalFirmwareDirectory(url.path)
         }

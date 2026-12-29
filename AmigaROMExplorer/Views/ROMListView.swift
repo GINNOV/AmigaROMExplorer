@@ -4,6 +4,8 @@ struct ROMListView: View {
     @Environment(ExplorerViewModel.self) private var viewModel
 
     var body: some View {
+        @Bindable var viewModel = viewModel
+
         Group {
             if viewModel.catalog.isLoading {
                 ProgressView("Loading manifest…")
@@ -13,15 +15,7 @@ struct ROMListView: View {
             } else if viewModel.filteredItems.isEmpty {
                 ContentUnavailableView("No ROMs", systemImage: "opticaldisc", description: Text("Try another category, Amiga model, or search term."))
             } else {
-                List(viewModel.filteredItems, selection: Binding(
-                    get: { viewModel.selectedItemID },
-                    set: { id in
-                        viewModel.selectedItemID = id
-                        if let id, let item = viewModel.catalog.item(withID: id) {
-                            viewModel.select(item)
-                        }
-                    }
-                )) { item in
+                List(viewModel.filteredItems, selection: $viewModel.selectedItemID) { item in
                     ROMListRow(item: item, researchState: viewModel.research.state(for: item))
                         .tag(item.id)
                 }
@@ -86,18 +80,23 @@ struct ROMListRow: View {
             Image(systemName: "sparkles")
                 .foregroundStyle(AmigaTheme.accentOrange)
                 .help("Research ready")
+                .accessibilityLabel("Research ready")
         case .researching:
             ProgressView()
                 .controlSize(.small)
+                .accessibilityLabel("Researching")
         case .queued:
             Image(systemName: "hourglass")
                 .foregroundStyle(.yellow)
+                .accessibilityLabel("Queued for research")
         case .failed:
             Image(systemName: "xmark.circle")
                 .foregroundStyle(.red)
+                .accessibilityLabel("Research failed")
         case .idle:
             Image(systemName: "circle.dashed")
                 .foregroundStyle(.secondary)
+                .accessibilityLabel("Not researched")
         }
     }
 }

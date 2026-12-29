@@ -2,9 +2,7 @@
   "compatibilityNotes" : "Pair with the Kickstart version used by the original hardware. Mismatched Kickstart\/extended ROM pairs may fail CD boot.",
   "contentsDescription" : "Contains CD32\/CDTV-specific boot code, ISO9660 filesystem support, audio drivers, and often additional icon\/tool resources. Works in tandem with a compatible Kickstart ROM.",
   "hardwareIDs" : [
-    "0",
-    "cdtv",
-    "v1"
+    "cdtv"
   ],
   "history" : "Commodore shipped CDTV in 1991 as a living-room Amiga, followed by the A570 expansion and the CD32 console in 1993. Each platform needed extra firmware beyond Kickstart to manage the CD subsystem.",
   "notableLibraries" : [
@@ -14,7 +12,7 @@
   ],
   "purpose" : "Enables CD-based boot, audio CD playback, and console-style startup on CDTV\/CD32, or CD-ROM expansion on A500-class machines.",
   "researchSource" : "knowledgeBase",
-  "researchedAt" : 803408194.760407,
+  "researchedAt" : 820235453.594377,
   "romID" : "extended-rom\/cdtv\/v1-0\/beta\/cdtv-extended-rom-v1-0-1991-commodore-cdtv-beta.rom",
   "summary" : "Extended ROM firmware for Commodore CDTV. Adds CD filesystem support, audio\/CD streaming helpers, and boot logic beyond standard Kickstart.",
   "technicalInsights" : [

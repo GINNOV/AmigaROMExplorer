@@ -16,14 +16,14 @@
   ],
   "purpose" : "Stored in ROM (or loaded from disk on early A1000 setups), Kickstart initializes custom chips, brings up Chip RAM, installs core libraries, and hands control to boot media or the Workbench desktop.",
   "researchSource" : "knowledgeBase",
-  "researchedAt" : 803408194.769137,
+  "researchedAt" : 820235453.602489,
   "romID" : "kickstart\/v1-2-r33-180\/a500-a1000-a2000\/overdump-bad-dump\/kickstart-v1-2-r33-180-1986-10-commodore-a500-a1000-a2000-o-b.rom",
-  "summary" : "Kickstart is the Amiga's resident operating system firmware. This overdump image targets Amiga 1000, Amiga 2000, Amiga 500 and provides the Exec kernel, device drivers, Intuition GUI, and DOS library needed to boot Workbench or games.",
+  "summary" : "Kickstart is the Amiga's resident operating system firmware. This bad dump image targets Amiga 1000, Amiga 2000, Amiga 500 and provides the Exec kernel, device drivers, Intuition GUI, and DOS library needed to boot Workbench or games.",
   "technicalInsights" : [
     "1.3 is the most requested ROM for WHDLoad and classic gaming.",
-    "512 KB ROM size is standard for this generation.",
+    "256 KB ROM size is standard for Kickstart 1.2 and 1.3 (512 KB began with Kickstart 2.04).",
     "Manifest status: Installed",
-    "Dump class: Overdump — verify behavior before relying on it for production emulation."
+    "Dump class: Bad Dump — verify behavior before relying on it for production emulation."
   ],
   "title" : "Kickstart v1.2 r33.180"
 }

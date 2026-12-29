@@ -6,10 +6,15 @@ actor ResearchCache {
     private let userDirectory: URL
     private var memory: [String: ROMResearch] = [:]
 
-    init() {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        userDirectory = base.appendingPathComponent("AmigaROMExplorer/Research", isDirectory: true)
-        try? FileManager.default.createDirectory(at: userDirectory, withIntermediateDirectories: true)
+    init(userDirectory: URL? = nil) {
+        if let userDirectory {
+            self.userDirectory = userDirectory
+        } else {
+            let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+                ?? FileManager.default.temporaryDirectory
+            self.userDirectory = base.appendingPathComponent("AmigaROMExplorer/Research", isDirectory: true)
+        }
+        try? FileManager.default.createDirectory(at: self.userDirectory, withIntermediateDirectories: true)
     }
 
     func research(for romID: String) -> ROMResearch? {
@@ -48,9 +53,10 @@ actor ResearchCache {
     }
 
     private func ingest(files: [URL]) {
+        let decoder = JSONDecoder()
         for file in files where file.pathExtension == "json" {
             if let data = try? Data(contentsOf: file),
-               let research = try? JSONDecoder().decode(ROMResearch.self, from: data) {
+               let research = try? decoder.decode(ROMResearch.self, from: data) {
                 memory[research.romID] = research
             }
         }

@@ -28,6 +28,14 @@ struct ROMResearch: Identifiable, Hashable, Codable, Sendable {
         case knowledgeBase
         case subAgent
         case hybrid
+
+        var displayLabel: String {
+            switch self {
+            case .knowledgeBase: "Reference Knowledge Base"
+            case .subAgent: "Ollama Sub-Agent"
+            case .hybrid: "Knowledge Base + Ollama"
+            }
+        }
     }
 
     var hardwareModels: [HardwareModel] {

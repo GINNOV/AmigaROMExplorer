@@ -13,7 +13,7 @@ struct HardwareCardView: View {
                     Text(model.name)
                         .font(.headline)
                     if let year = model.releaseYear {
-                        Text("Released \(year)")
+                        Text("Released \(year, format: .number.grouping(.never))")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }

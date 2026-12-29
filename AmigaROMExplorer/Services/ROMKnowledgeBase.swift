@@ -63,9 +63,11 @@ enum ROMKnowledgeBase {
     }
 
     private static func extendedROMProfile(for item: ROMCatalogItem) -> Profile {
-        let isCD32 = item.manifest.destination.contains("cd32")
-        let isCDTV = item.manifest.destination.contains("cdtv")
-        let isA570 = item.manifest.destination.contains("a570")
+        let loweredDestination = item.manifest.destination.lowercased()
+        let machineIDs = Set(item.machines.map(\.id))
+        let isCD32 = machineIDs.contains("cd32") || loweredDestination.contains("cd32")
+        let isCDTV = machineIDs.contains("cdtv") || loweredDestination.contains("cdtv")
+        let isA570 = machineIDs.contains("a570") || loweredDestination.contains("a570")
 
         let target: String
         if isCD32 { target = "Amiga CD32" }
@@ -111,7 +113,7 @@ enum ROMKnowledgeBase {
             purpose: "Allows the A1000 to boot despite shipping before mask-programmed Kickstart ROMs were ready.",
             history: "When the Amiga 1000 launched in 1985, Kickstart was still evolving weekly. The bootstrap + floppy Kickstart workflow let Commodore update OS versions without replacing ROM chips.",
             insights: [
-                "Only 256 bytes of battery-backed WCS are available for the bootstrap path.",
+                "256 KB of volatile Write-Control Store (WCS) RAM holds the disk-loaded Kickstart, initialized by an 8 KB bootstrap ROM.",
                 "A1000 emulation requires both bootstrap ROM and a Kickstart disk image.",
                 "Preservationists treat bootstrap dumps as essential for accurate A1000 recreation."
             ],
@@ -175,11 +177,11 @@ enum ROMKnowledgeBase {
             return (
                 "Mature OCS Kickstart with stable Workbench 1.2/1.3, improved graphics/audio support, and broad game library compatibility.",
                 "1986–1987: Kickstart 1.2/1.3 powered the Amiga 500 and became the gold standard for OCS gaming.",
-                ["1.3 is the most requested ROM for WHDLoad and classic gaming.", "512 KB ROM size is standard for this generation."],
+                ["1.3 is the most requested ROM for WHDLoad and classic gaming.", "256 KB ROM size is standard for Kickstart 1.2 and 1.3 (512 KB began with Kickstart 2.04)."],
                 ["exec.library", "graphics.library", "intuition.library", "dos.library", "icon.library"]
             )
         }
-        if version.contains("2.0") || version.contains("2.02") || version.contains("2.03") || version.contains("2.04") || version.contains("2.05") {
+        if version.contains("2.0") {
             return (
                 "ECS-era Kickstart with 2.x Workbench, improved color modes, and better hard drive support.",
                 "1990–1992: ECS machines (A500+, A600, A3000) shipped with Kickstart 2.x. SuperKickstart images exist for A3000.",

@@ -14,12 +14,12 @@
   ],
   "purpose" : "Stored in ROM (or loaded from disk on early A1000 setups), Kickstart initializes custom chips, brings up Chip RAM, installs core libraries, and hands control to boot media or the Workbench desktop.",
   "researchSource" : "knowledgeBase",
-  "researchedAt" : 803408194.766997,
+  "researchedAt" : 820235453.600632,
   "romID" : "kickstart\/v1-2-r33-166\/a1000\/bad-dump\/kickstart-v1-2-r33-166-1986-09-commodore-a1000-b.rom",
   "summary" : "Kickstart is the Amiga's resident operating system firmware. This bad dump image targets Amiga 1000 and provides the Exec kernel, device drivers, Intuition GUI, and DOS library needed to boot Workbench or games.",
   "technicalInsights" : [
     "1.3 is the most requested ROM for WHDLoad and classic gaming.",
-    "512 KB ROM size is standard for this generation.",
+    "256 KB ROM size is standard for Kickstart 1.2 and 1.3 (512 KB began with Kickstart 2.04).",
     "Manifest status: Installed",
     "Dump class: Bad Dump — verify behavior before relying on it for production emulation."
   ],

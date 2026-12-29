@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import AmigaROMExplorer
 
@@ -84,5 +85,80 @@ struct ROMResearchServiceTests {
         } else {
             Issue.record("Expected completed state after hydration")
         }
+    }
+
+    @Test func progressNeverOverwritesCompletedState() {
+        let service = ROMResearchService(autoHydrate: false, runsAgents: false)
+        let item = makeItem(id: "kickstart/done.rom")
+        let research = completedResearch(for: item)
+        service.setState(.completed(research), for: item)
+
+        service.applyProgress("late progress message", for: item.id)
+
+        #expect(service.state(for: item) == .completed(research))
+    }
+
+    @Test func spawnAgentUsesInjectedCache() async throws {
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("amiga-rom-explorer-cache-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        let customCache = ResearchCache(userDirectory: tempDir)
+        let item = makeItem(id: "kickstart/custom-cache.rom")
+        let service = ROMResearchService(
+            autoHydrate: false,
+            runsAgents: true,
+            cache: customCache,
+            useSubAgents: false
+        )
+
+        service.requestResearch(for: item)
+
+        let deadline = Date().addingTimeInterval(3)
+        while Date() < deadline {
+            if case .completed = service.state(for: item) { break }
+            try await Task.sleep(for: .milliseconds(25))
+        }
+
+        let stored = await customCache.research(for: item.id)
+        #expect(stored != nil)
+        let shared = await ResearchCache.shared.research(for: item.id)
+        #expect(shared == nil)
+    }
+
+    @Test func failedForceRefreshPreservesHybridResearchInCache() async throws {
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("amiga-rom-explorer-hybrid-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        let customCache = ResearchCache(userDirectory: tempDir)
+        let item = makeItem(id: "kickstart/hybrid.rom")
+        let hybrid = ROMResearch(
+            romID: item.id,
+            title: "Hybrid Title",
+            summary: "LLM enriched summary",
+            contentsDescription: "Contents",
+            purpose: "Purpose",
+            hardwareIDs: ["a500"],
+            history: "History",
+            technicalInsights: ["Insight"],
+            notableLibraries: ["exec.library"],
+            compatibilityNotes: "Notes",
+            researchSource: .hybrid,
+            researchedAt: Date()
+        )
+        await customCache.store(hybrid)
+
+        let agent = ResearchSubAgent(
+            cache: customCache,
+            ollama: OllamaClient(baseURL: "http://invalid.local:0", model: "none"),
+            useLLM: true
+        )
+        let result = await agent.research(item: item, forceRefresh: true)
+
+        #expect(result.researchSource == .hybrid)
+        #expect(result.summary == "LLM enriched summary")
+        let persisted = await customCache.research(for: item.id)
+        #expect(persisted?.researchSource == .hybrid)
     }
 }

@@ -7,10 +7,12 @@ struct LocalROMFile: Sendable {
     let normalizedName: String
     let byteCount: Int
     let md5: String
+    let modifiedAt: Date?
 }
 
 struct LocalROMIndex: Sendable {
     let files: [LocalROMFile]
+    let byURL: [URL: LocalROMFile]
     let byBasename: [String: [LocalROMFile]]
     let byMD5: [String: [LocalROMFile]]
     let byNormalizedName: [String: [LocalROMFile]]
@@ -18,35 +20,21 @@ struct LocalROMIndex: Sendable {
     static let firmwareExtensions: Set<String> = ["rom", "bin", "adf"]
 
     static func build(root: URL) -> LocalROMIndex {
-        let manager = FileManager.default
-        guard let enumerator = manager.enumerator(
-            at: root,
-            includingPropertiesForKeys: [.isRegularFileKey, .fileSizeKey],
-            options: [.skipsHiddenFiles, .skipsPackageDescendants]
-        ) else {
-            return empty
-        }
-
-        var files: [LocalROMFile] = []
-        for case let fileURL as URL in enumerator {
-            guard isFirmwareFile(fileURL) else { continue }
-            guard let file = inspect(fileURL) else { continue }
-            files.append(file)
-        }
-
-        return index(from: files)
+        LocalROMScanner.scanSinglePass(root: root).index
     }
 
-    private static var empty: LocalROMIndex {
+    static var empty: LocalROMIndex {
         index(from: [])
     }
 
-    private static func index(from files: [LocalROMFile]) -> LocalROMIndex {
+    static func index(from files: [LocalROMFile]) -> LocalROMIndex {
+        var byURL: [URL: LocalROMFile] = [:]
         var byBasename: [String: [LocalROMFile]] = [:]
         var byMD5: [String: [LocalROMFile]] = [:]
         var byNormalizedName: [String: [LocalROMFile]] = [:]
 
         for file in files {
+            byURL[file.url.standardizedFileURL] = file
             byBasename[file.basename, default: []].append(file)
             byMD5[file.md5, default: []].append(file)
             byNormalizedName[file.normalizedName, default: []].append(file)
@@ -54,39 +42,62 @@ struct LocalROMIndex: Sendable {
 
         return LocalROMIndex(
             files: files,
+            byURL: byURL,
             byBasename: byBasename,
             byMD5: byMD5,
             byNormalizedName: byNormalizedName
         )
     }
 
-    private static func isFirmwareFile(_ url: URL) -> Bool {
-        let ext = url.pathExtension.lowercased()
-        guard firmwareExtensions.contains(ext) else { return false }
-        if ext == "zip" { return false }
-        return true
+    static func isFirmwareFile(_ url: URL) -> Bool {
+        firmwareExtensions.contains(url.pathExtension.lowercased())
     }
 
-    private static func inspect(_ url: URL) -> LocalROMFile? {
-        let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .isDirectoryKey, .fileSizeKey])
+    static func inspect(_ url: URL) -> LocalROMFile? {
+        let values = try? url.resourceValues(forKeys: [
+            .isRegularFileKey,
+            .isDirectoryKey,
+            .fileSizeKey,
+            .contentModificationDateKey
+        ])
         if values?.isDirectory == true { return nil }
         if values?.isRegularFile == false { return nil }
 
-        let data = try? Data(contentsOf: url, options: [.mappedIfSafe])
-        guard let data, !data.isEmpty else { return nil }
+        guard let digest = streamMD5(url: url), digest.byteCount > 0 else { return nil }
 
         let basename = url.lastPathComponent.lowercased()
         return LocalROMFile(
             url: url,
             basename: basename,
             normalizedName: normalizeName(basename),
-            byteCount: values?.fileSize ?? data.count,
-            md5: digestMD5(data)
+            byteCount: values?.fileSize ?? digest.byteCount,
+            md5: digest.md5,
+            modifiedAt: values?.contentModificationDate
         )
     }
 
-    private static func digestMD5(_ data: Data) -> String {
-        Insecure.MD5.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    private static func streamMD5(url: URL) -> (md5: String, byteCount: Int)? {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+
+        var hasher = Insecure.MD5()
+        var totalBytes = 0
+        let chunkSize = 64 * 1024
+
+        while true {
+            let chunk: Data?
+            do {
+                chunk = try handle.read(upToCount: chunkSize)
+            } catch {
+                return nil
+            }
+            guard let chunk, !chunk.isEmpty else { break }
+            totalBytes += chunk.count
+            hasher.update(data: chunk)
+        }
+
+        let md5 = hasher.finalize().map { String(format: "%02x", $0) }.joined()
+        return (md5, totalBytes)
     }
 
     static func normalizeName(_ name: String) -> String {
@@ -118,17 +129,19 @@ enum LocalROMMatcher {
         index: LocalROMIndex,
         checksums: ROMChecksumIndex
     ) -> URL? {
-        let exact = localRoot.appendingPathComponent(entry.destination)
-        if FileManager.default.fileExists(atPath: exact.path) {
-            return exact
+        let expectedMD5 = checksums.md5(for: entry.destination)
+
+        let exact = localRoot.appendingPathComponent(entry.destination).standardizedFileURL
+        if let exactFile = index.byURL[exact] ?? LocalROMIndex.inspect(exact) {
+            if let expectedMD5, exactFile.md5 != expectedMD5 {
+                return nil
+            }
+            return exactFile.url
         }
 
-        if let md5 = checksums.md5(for: entry.destination),
-           let file = index.byMD5[md5]?.first {
+        if let expectedMD5, let file = index.byMD5[expectedMD5]?.first {
             return file.url
         }
-
-        let expectedMD5 = checksums.md5(for: entry.destination)
 
         let destinationBasename = (entry.destination as NSString).lastPathComponent.lowercased()
         if let file = verifiedCandidate(index.byBasename[destinationBasename], expectedMD5: expectedMD5) {
@@ -221,17 +234,17 @@ enum LocalROMMatcher {
         checksums: ROMChecksumIndex,
         destination: String
     ) -> LocalROMFile? {
+        var seenURLs = Set<URL>()
         var candidates: [LocalROMFile] = []
 
         for key in keys {
             let normalizedKey = LocalROMIndex.normalizeName(key)
-            for file in index.files where file.normalizedName.contains(normalizedKey) || normalizedKey.contains(file.normalizedName) {
-                candidates.append(file)
+            guard normalizedKey.count >= 4 else { continue }
+            for file in index.files where file.normalizedName == normalizedKey || file.normalizedName.contains(normalizedKey) {
+                if seenURLs.insert(file.url.standardizedFileURL).inserted {
+                    candidates.append(file)
+                }
             }
-        }
-
-        candidates = Array(Set(candidates.map(\.url))).compactMap { url in
-            index.files.first { $0.url == url }
         }
 
         guard !candidates.isEmpty else { return nil }

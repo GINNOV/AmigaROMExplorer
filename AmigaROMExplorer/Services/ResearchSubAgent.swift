@@ -23,30 +23,40 @@ actor ResearchSubAgent {
     func research(
         item: ROMCatalogItem,
         forceRefresh: Bool = false,
-        onProgress: (@Sendable (String) -> Void)? = nil
+        onProgress: (@MainActor @Sendable (String) -> Void)? = nil
     ) async -> ROMResearch {
-        if !forceRefresh, let cached = await cache.research(for: item.id) {
+        let existingCached = await cache.research(for: item.id)
+
+        if !forceRefresh, let cached = existingCached {
             return cached
         }
 
-        onProgress?("\(name): analyzing manifest metadata…")
+        await onProgress?("\(name): analyzing manifest metadata…")
         let baseline = ROMKnowledgeBase.baselineResearch(for: item)
 
         guard useLLM, await ollama.isAvailable() else {
-            onProgress?("\(name): knowledge base synthesis complete")
+            if let existing = existingCached, existing.researchSource != .knowledgeBase {
+                await onProgress?("\(name): LLM unavailable, keeping existing research")
+                return existing
+            }
+            await onProgress?("\(name): knowledge base synthesis complete")
             await cache.store(baseline)
             return baseline
         }
 
-        onProgress?("\(name): deep research via LLM sub-agent…")
+        await onProgress?("\(name): deep research via LLM sub-agent…")
         do {
             let enriched = try await ollama.researchROM(item: item, baseline: baseline)
             let merged = merge(baseline: baseline, enriched: enriched)
             await cache.store(merged)
-            onProgress?("\(name): research complete")
+            await onProgress?("\(name): research complete")
             return merged
         } catch {
-            onProgress?("\(name): LLM unavailable, using knowledge base")
+            if let existing = existingCached, existing.researchSource != .knowledgeBase {
+                await onProgress?("\(name): LLM failed, keeping existing research")
+                return existing
+            }
+            await onProgress?("\(name): LLM unavailable, using knowledge base")
             await cache.store(baseline)
             return baseline
         }
@@ -55,18 +65,23 @@ actor ResearchSubAgent {
     private func merge(baseline: ROMResearch, enriched: ROMResearch) -> ROMResearch {
         ROMResearch(
             romID: baseline.romID,
-            title: enriched.title,
-            summary: enriched.summary,
-            contentsDescription: enriched.contentsDescription,
-            purpose: enriched.purpose,
+            title: nonEmpty(enriched.title, fallback: baseline.title),
+            summary: nonEmpty(enriched.summary, fallback: baseline.summary),
+            contentsDescription: nonEmpty(enriched.contentsDescription, fallback: baseline.contentsDescription),
+            purpose: nonEmpty(enriched.purpose, fallback: baseline.purpose),
             hardwareIDs: enriched.hardwareIDs.isEmpty ? baseline.hardwareIDs : enriched.hardwareIDs,
-            history: enriched.history,
+            history: nonEmpty(enriched.history, fallback: baseline.history),
             technicalInsights: unique(baseline.technicalInsights + enriched.technicalInsights),
             notableLibraries: unique(baseline.notableLibraries + enriched.notableLibraries),
-            compatibilityNotes: enriched.compatibilityNotes,
+            compatibilityNotes: nonEmpty(enriched.compatibilityNotes, fallback: baseline.compatibilityNotes),
             researchSource: .hybrid,
             researchedAt: Date()
         )
+    }
+
+    private func nonEmpty(_ value: String, fallback: String) -> String {
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? fallback : value
     }
 
     private func unique(_ values: [String]) -> [String] {
