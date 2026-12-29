@@ -315,24 +315,98 @@ if [[ -z "$SIGNATURE" ]]; then
 fi
 
 PUB_DATE=$(date -u "+%a, %d %b %Y %H:%M:%S +0000")
+ENCLOSURE_URL="https://github.com/GINNOV/AmigaROMExplorer/releases/download/v${VERSION}.${BUILD_NUMBER}/${ZIP_NAME}"
 
-cat > "$APPCAST_PATH" <<EOF
-<?xml version='1.0' encoding='utf-8'?>
-<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
-    <channel>
-        <title>Amiga ROM Explorer Changelog</title>
-        <item>
-            <title>Version ${VERSION}</title>
-            <description><![CDATA[
-Amiga ROM Explorer ${VERSION} (build ${BUILD_NUMBER})
+python3 - "$APPCAST_PATH" "$CHANGELOG_PATH" "$VERSION" "$BUILD_NUMBER" "$PUB_DATE" "$ENCLOSURE_URL" "$SIGNATURE" "$ZIP_SIZE" <<'PY'
+import html
+import re
+import sys
+from pathlib import Path
+
+appcast_path, changelog_path, version, build_number, pub_date, enclosure_url, signature, zip_size = sys.argv[1:9]
+
+def inline_md(text: str) -> str:
+    # Escape HTML first, then apply inline markdown tokens safely
+    out = html.escape(text, quote=False)
+    out = re.sub(r"`([^`]+)`", r"<code>\1</code>", out)
+    out = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", out)
+    out = re.sub(r"(?<!\*)\*([^*]+)\*(?!\*)", r"<em>\1</em>", out)
+    return out
+
+def render_top_changelog_html(md_path: Path) -> str:
+    if not md_path.exists():
+        return f"<h4>What's New</h4>\n<ul>\n    <li>Amiga ROM Explorer {html.escape(version)} (Build {html.escape(build_number)}).</li>\n</ul>"
+    lines = md_path.read_text(encoding="utf-8").splitlines()
+    section_lines = []
+    in_section = False
+    for line in lines:
+        if line.startswith("## "):
+            if in_section:
+                break
+            in_section = True
+            continue
+        if in_section:
+            section_lines.append(line)
+
+    bullets = []
+    for raw in section_lines:
+        stripped = raw.strip()
+        if not stripped:
+            continue
+        if raw.startswith("  - ") or raw.startswith("    - "):
+            item_html = inline_md(stripped[2:].strip())
+            if bullets:
+                bullets[-1].append(item_html)
+        elif stripped.startswith("- "):
+            bullets.append([inline_md(stripped[2:].strip())])
+
+    if not bullets:
+        return f"<h4>What's New</h4>\n<ul>\n    <li>Amiga ROM Explorer {html.escape(version)} (Build {html.escape(build_number)}).</li>\n</ul>"
+
+    parts = ["<h4>What's New</h4>", "<ul>"]
+    for group in bullets:
+        if len(group) == 1:
+            parts.append(f"    <li>{group[0]}</li>")
+        else:
+            nested = "".join(f"<li>{sub}</li>" for sub in group[1:])
+            parts.append(f"    <li>{group[0]}<ul>{nested}</ul></li>")
+    parts.append("</ul>")
+    return "\n".join(parts)
+
+notes_html = render_top_changelog_html(Path(changelog_path))
+new_item = f"""    <item>
+      <title>Version {html.escape(version)} (Build {html.escape(build_number)})</title>
+      <description><![CDATA[
+{notes_html}
 ]]></description>
-            <sparkle:releaseNotesLink>https://github.com/GINNOV/AmigaROMExplorer/releases</sparkle:releaseNotesLink>
-            <pubDate>${PUB_DATE}</pubDate>
-            <enclosure url="https://github.com/GINNOV/AmigaROMExplorer/releases/download/v${VERSION}.${BUILD_NUMBER}/${ZIP_NAME}" sparkle:version="${BUILD_NUMBER}" sparkle:shortVersionString="${VERSION}" sparkle:edSignature="${SIGNATURE}" length="${ZIP_SIZE}" type="application/octet-stream" />
-        </item>
-    </channel>
+      <pubDate>{html.escape(pub_date)}</pubDate>
+      <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+      <enclosure url="{html.escape(enclosure_url)}" sparkle:version="{html.escape(build_number)}" sparkle:shortVersionString="{html.escape(version)}" sparkle:edSignature="{html.escape(signature)}" length="{html.escape(zip_size)}" type="application/octet-stream" />
+    </item>"""
+
+existing_items = []
+appcast_file = Path(appcast_path)
+if appcast_file.exists():
+    existing_xml = appcast_file.read_text(encoding="utf-8")
+    for block in re.findall(r"<item>.*?</item>", existing_xml, flags=re.S):
+        m = re.search(r'sparkle:version="([^"]+)"', block)
+        if m and m.group(1) == build_number:
+            continue
+        # Ensure indentation is consistent and remove any legacy releaseNotesLink
+        cleaned = re.sub(r"\s*<sparkle:releaseNotesLink>.*?</sparkle:releaseNotesLink>", "", block)
+        existing_items.append("    " + cleaned.lstrip())
+
+all_items = [new_item] + existing_items[:9]
+xml_out = """<?xml version="1.0" encoding="utf-8"?>
+<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+  <channel>
+    <title>Amiga ROM Explorer Changelog</title>
+""" + "\n".join(all_items) + """
+  </channel>
 </rss>
-EOF
+"""
+appcast_file.write_text(xml_out, encoding="utf-8")
+PY
 
 echo "DMG created at: $DMG_FINAL_PATH"
 echo "ZIP created at: $ZIP_PATH"
