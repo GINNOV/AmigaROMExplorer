@@ -58,6 +58,10 @@ final class ExplorerViewModel {
     var selectedHardwareModel: HardwareModel?
     var selectedItemID: ROMCatalogItem.ID?
     var showHardwareReadiness = false
+    var showROMWorkshop = false
+    var workshopInitialURL: URL?
+    var workshopInitialData: Data?
+    var workshopInitialName: String?
     var searchText = ""
 
     // Filters & sorting
@@ -240,6 +244,7 @@ final class ExplorerViewModel {
 
     func selectAllROMs() {
         showHardwareReadiness = false
+        showROMWorkshop = false
         selectedCategory = nil
         selectedHardwareModel = nil
         selectedItemID = nil
@@ -247,13 +252,29 @@ final class ExplorerViewModel {
 
     func selectHardwareReadiness() {
         showHardwareReadiness = true
+        showROMWorkshop = false
         selectedCategory = nil
         selectedHardwareModel = nil
         selectedItemID = nil
     }
 
+    func openWorkshop(for item: ROMCatalogItem? = nil) {
+        showHardwareReadiness = false
+        showROMWorkshop = true
+        if let item, let info = item.fileInfo {
+            workshopInitialData = info.loadData()
+            workshopInitialName = info.archiveEntryName.map { ($0 as NSString).lastPathComponent } ?? URL(fileURLWithPath: info.absolutePath).lastPathComponent
+            workshopInitialURL = URL(fileURLWithPath: info.absolutePath)
+        } else {
+            workshopInitialData = nil
+            workshopInitialName = nil
+            workshopInitialURL = nil
+        }
+    }
+
     func selectCategory(_ category: ROMCategory?) {
         showHardwareReadiness = false
+        showROMWorkshop = false
         selectedCategory = category
         selectedHardwareModel = nil
         selectedItemID = nil
@@ -261,6 +282,7 @@ final class ExplorerViewModel {
 
     func selectHardwareModel(_ model: HardwareModel) {
         showHardwareReadiness = false
+        showROMWorkshop = false
         selectedHardwareModel = model
         selectedCategory = nil
         selectedItemID = nil
@@ -268,6 +290,7 @@ final class ExplorerViewModel {
 
     func revealItemInCatalog(_ item: ROMCatalogItem) {
         showHardwareReadiness = false
+        showROMWorkshop = false
         selectedCategory = nil
         selectedHardwareModel = nil
         selectedItemID = item.id

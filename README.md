@@ -1,8 +1,8 @@
 # Amiga ROM Explorer
 
-Native macOS Amiga Kickstart ROM workbench and firmware atlas — inspect 68k binaries (headers, native checksums, `$4AFC` Resident modules), identify dropped `.rom`/`.zip` files, preview ROMs in Finder Quick Look, export for emulators/WHDLoad, compare ROMs side-by-side, and optionally enrich profiles with local Ollama.
+Native macOS Amiga Kickstart ROM workbench, firmware atlas, and custom ROM builder — inspect 68k binaries, preview ROMs in Finder Quick Look, prep EPROM chips (`HI`/`LO`, double, byte-swap), apply/create IPS & BPS patches, relocate AmigaDOS hunk modules into custom 512 KB / 1 MB Kickstarts, export for emulators/WHDLoad, and optionally enrich profiles with local Ollama.
 
-[![Download Latest Release](https://img.shields.io/github/v/release/GINNOV/AmigaROMExplorer?label=Download%20Latest%20Release&style=for-the-badge&color=2ea043)](https://github.com/GINNOV/AmigaROMExplorer/releases/latest) [![Changelog](https://img.shields.io/badge/Changelog-What's%20New-0969da?style=for-the-badge)](CHANGELOG.md) [![ginnov.github.io](https://img.shields.io/badge/Website-ginnov.github.io-6e40c9?style=for-the-badge)](https://ginnov.github.io)
+[![Download Latest Release](https://img.shields.io/github/v/release/GINNOV/AmigaROMExplorer?label=Download%20Latest%20Release&style=for-the-badge&color=2ea043)](https://github.com/GINNOV/AmigaROMExplorer/releases/latest) [![User Guide](https://img.shields.io/badge/Docs-Guide%20%26%20Recipes-ff6b35?style=for-the-badge)](docs/GUIDE.md) [![Changelog](https://img.shields.io/badge/Changelog-What's%20New-0969da?style=for-the-badge)](CHANGELOG.md) [![ginnov.github.io](https://img.shields.io/badge/Website-ginnov.github.io-6e40c9?style=for-the-badge)](https://ginnov.github.io)
 
 ![Amiga ROM Explorer main window](docs/screenshot.png)
 
@@ -11,6 +11,12 @@ Native macOS Amiga Kickstart ROM workbench and firmware atlas — inspect 68k bi
 Requires **macOS 15 or later**. Download the latest universal (Apple silicon & Intel) DMG from [Releases](https://github.com/GINNOV/AmigaROMExplorer/releases/latest), drag **AmigaROMExplorer.app** into **Applications**, and open it once to register the Quick Look preview extension for `.rom` files.
 
 Because the app is not notarized with Apple, macOS may block the first launch — remove quarantine with `xattr -rc "/Applications/AmigaROMExplorer.app"` or drag it onto [Sentinel](https://github.com/alienator88/Sentinel) (**Unquarantine** only, not self-sign). Once installed, updates are built in via **Amiga ROM Explorer → Check for Updates…**.
+
+## Documentation & Recipes
+
+- **[User Guide](docs/GUIDE.md)** — Complete walkthrough of inspection, Quick Look, ROM Workshop, custom Kickstart building, emulator export, and Ollama enrichment.
+- **[Practical Recipes](docs/RECIPES.md)** — 8 step-by-step guides (burning Kickstart 1.3 to 27C400, splitting A1200 `U6A`/`U6B` chips, decrypting Cloanto ROMs with `rom.key`, applying/creating `.ips`/`.bps` patches, building a 1 MB extended Kickstart, WHDLoad setup, and safe string editing).
+- **[Online Guide](https://ginnov.github.io/littlethings/amiga/amigaromexplorer_guide.html)** — Web version on `ginnov.github.io`.
 
 ## Want to build or tweak the code yourself?
 
@@ -39,4 +45,4 @@ Part of the open-source Amiga tools collection at [ginnov.github.io](https://gin
 
 ## Links & License
 
-- [More screenshots & info](https://ginnov.github.io/littlethings/amiga/amigaromexplorer_learnmore.html) · [CHANGELOG.md](CHANGELOG.md) · [Releases](https://github.com/GINNOV/AmigaROMExplorer/releases/latest) · [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) · [LICENSE](LICENSE) (Amiga ROM Explorer never distributes copyrighted ROM images)
+- [More screenshots & info](https://ginnov.github.io/littlethings/amiga/amigaromexplorer_learnmore.html) · [User Guide](https://ginnov.github.io/littlethings/amiga/amigaromexplorer_guide.html) · [CHANGELOG.md](CHANGELOG.md) · [Releases](https://github.com/GINNOV/AmigaROMExplorer/releases/latest) · [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) · [LICENSE](LICENSE) (Amiga ROM Explorer never distributes copyrighted ROM images)

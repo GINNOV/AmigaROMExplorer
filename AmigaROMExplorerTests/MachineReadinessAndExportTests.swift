@@ -78,7 +78,7 @@ struct MachineReadinessAndExportTests {
     }
 
     @Test func computesByteDiffRanges() throws {
-        var left = Data(repeating: 0x00, count: 64)
+        let left = Data(repeating: 0x00, count: 64)
         var right = left
         right[10] = 0xAA
         right[11] = 0xBB

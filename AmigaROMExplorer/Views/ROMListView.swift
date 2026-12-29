@@ -65,6 +65,7 @@ struct ROMListView: View {
                     )
                 }
                 .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
 
                 Menu {
                     Picker("Quality", selection: $viewModel.qualityFilter) {
@@ -79,6 +80,7 @@ struct ROMListView: View {
                     )
                 }
                 .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
 
                 Menu {
                     Picker("Chipset", selection: $viewModel.chipsetFilter) {
@@ -93,6 +95,7 @@ struct ROMListView: View {
                     )
                 }
                 .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
 
                 if viewModel.hasActiveFilters {
                     Button("Clear") {

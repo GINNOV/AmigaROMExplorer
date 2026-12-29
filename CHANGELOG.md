@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.0 (Build 10) — 2026-12-29
+
+Adds a non-destructive native macOS **ROM Workshop & Custom Kickstart Builder** plus full practical documentation:
+
+- **EPROM Hardware Prep:** Repair native Amiga 32-bit end-around-carry checksums, 16-bit byte-swap (EPROM programmers ↔ emulators), double 256 KB → 512 KB (`27C400`/`27C4096`), split 32-bit Kickstarts into paired `HI (U6A)` + `LO (U6B)` chips, join `HI + LO` back into a single ROM, and decrypt Cloanto `AMIROMTYPE1` images with `rom.key`.
+- **IPS & BPS Patcher + Bounded Hex/String Editor:** Apply `.ips` (including RLE & truncation) and `.bps` (`BPS1` with full CRC32 verification) patches, export `.ips` deltas from original → modified ROM, edit ASCII strings strictly in-place with a live byte budget, write hex bytes at any offset, undo/redo edits, auto-repair checksums, and inspect a live byte-level diff.
+- **AmigaDOS Hunk Relocator & Custom Kickstart Builder:** Parse `HUNK_HEADER`, `HUNK_CODE`, `HUNK_DATA`, `HUNK_BSS`, `HUNK_RELOC32`, and `HUNK_RELOC32SHORT` modules; extract or non-destructively strip base `$4AFC` Resident modules; build custom **256 KB (`$FC0000`)**, **512 KB (`$F80000`)**, or **1 MB Extended (`$E00000 + $F80000`)** ROMs with live capacity gauge and pre-flight validation; and test-launch built ROMs directly in **vAmiga**, **FS-UAE**, or **Amiberry**.
+- **Comprehensive Documentation:** Added [docs/GUIDE.md](docs/GUIDE.md), 8 step-by-step [Practical Recipes](docs/RECIPES.md), in-app **Help → User Guide & Practical Recipes** link, and an online guide on `ginnov.github.io`.
+- **UI Polish:** Fixed duplicate chevron indicator on the `Status` / `Quality` / `Chipset` filter chips.
+
 ## 2.0 (Build 9) — 2026-12-29
 
 Turns Amiga ROM Explorer from a reference browser into a full native macOS Amiga ROM workbench:

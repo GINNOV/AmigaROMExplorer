@@ -53,10 +53,11 @@ struct ROMCatalogStoreTests {
         }
 
         let entries = fixtures.map(\.entry)
+        let checksumMap = md5Map
         let store = ROMCatalogStore(
             localFirmwareDirectory: tempRoot,
             manifestLoader: { entries },
-            checksumLoader: { ROMChecksumIndex(md5ByDestination: md5Map) }
+            checksumLoader: { ROMChecksumIndex(md5ByDestination: checksumMap) }
         )
         await store.reloadAsync()
 

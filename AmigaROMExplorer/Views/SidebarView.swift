@@ -25,6 +25,15 @@ struct SidebarView: View {
                 ) {
                     viewModel.selectHardwareReadiness()
                 }
+
+                sidebarRow(
+                    title: "ROM Workshop",
+                    symbol: "wrench.and.screwdriver",
+                    count: 3,
+                    isSelected: viewModel.showROMWorkshop
+                ) {
+                    viewModel.openWorkshop(for: viewModel.selectedItem)
+                }
             } header: {
                 header
             }

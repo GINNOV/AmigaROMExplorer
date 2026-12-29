@@ -97,6 +97,12 @@ struct ROMDetailView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 10) {
                 if let info = item.fileInfo {
+                    Button("Open in Workshop", systemImage: "wrench.and.screwdriver") {
+                        viewModel.openWorkshop(for: item)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(AmigaTheme.accentOrange)
+
                     Button("Reveal in Finder", systemImage: "folder") {
                         NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: info.absolutePath)])
                     }

@@ -14,7 +14,9 @@ struct ContentView: View {
             ROMListView()
                 .navigationSplitViewColumnWidth(min: 300, ideal: 360, max: 440)
         } detail: {
-            if viewModel.showHardwareReadiness {
+            if viewModel.showROMWorkshop {
+                ROMWorkshopView()
+            } else if viewModel.showHardwareReadiness {
                 MachineReadinessView()
             } else {
                 ROMDetailView()

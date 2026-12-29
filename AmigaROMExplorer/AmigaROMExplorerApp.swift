@@ -38,6 +38,11 @@ struct AmigaROMExplorerApp: App {
                 }
                 .keyboardShortcut("i", modifiers: .command)
 
+                Button("Open ROM Workshop…") {
+                    viewModel.openWorkshop(for: viewModel.selectedItem)
+                }
+                .keyboardShortcut("e", modifiers: .command)
+
                 Button("Compare ROMs…") {
                     viewModel.openCompare(with: viewModel.selectedItem)
                 }
@@ -57,6 +62,14 @@ struct AmigaROMExplorerApp: App {
             CommandGroup(after: .appSettings) {
                 Button("Show Setup Wizard") {
                     viewModel.showOnboarding = true
+                }
+            }
+
+            CommandGroup(replacing: .help) {
+                Button("User Guide & Practical Recipes") {
+                    if let url = URL(string: "https://ginnov.github.io/littlethings/amiga/amigaromexplorer_guide.html") {
+                        NSWorkspace.shared.open(url)
+                    }
                 }
             }
         }
