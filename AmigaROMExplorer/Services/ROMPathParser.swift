@@ -286,7 +286,17 @@ enum ROMPathParser {
             return String(source[range])
         }
 
-        let known = ["Commodore", "Datel Electronics", "GameWorks", "Data & Electronics", "Design & Engineering"]
+        let known = [
+            "Commodore",
+            "Hyperion Entertainment",
+            "Datel Electronics",
+            "GameWorks",
+            "Data & Electronics",
+            "Design & Engineering",
+            "John Hertell",
+            "AROS Team",
+            "EmuTOS Team"
+        ]
         let combined = "\(source) \(fileName)"
         return known.first { combined.localizedCaseInsensitiveContains($0) }
     }

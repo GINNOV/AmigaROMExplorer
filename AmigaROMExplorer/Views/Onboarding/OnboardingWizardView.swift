@@ -194,7 +194,18 @@ struct OnboardingWizardView: View {
                 if wantsOllama {
                     VStack(alignment: .leading, spacing: 12) {
                         TextField("Ollama base URL", text: $viewModel.ollamaBaseURL)
-                        TextField("Model name", text: $viewModel.ollamaModel)
+                        if viewModel.availableOllamaModels.isEmpty {
+                            TextField("Model name", text: $viewModel.ollamaModel)
+                        } else {
+                            Picker("Model", selection: $viewModel.ollamaModel) {
+                                ForEach(viewModel.availableOllamaModels, id: \.self) { name in
+                                    Text(name).tag(name)
+                                }
+                                if !viewModel.availableOllamaModels.contains(viewModel.ollamaModel) {
+                                    Text("\(viewModel.ollamaModel) (missing)").tag(viewModel.ollamaModel)
+                                }
+                            }
+                        }
 
                         Button("Use recommended model (llama3.2)") {
                             viewModel.ollamaBaseURL = AppSettings.defaultOllamaBaseURL

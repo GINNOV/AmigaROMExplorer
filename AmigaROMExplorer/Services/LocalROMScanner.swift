@@ -8,6 +8,25 @@ struct LocalROMFile: Sendable {
     let byteCount: Int
     let md5: String
     let modifiedAt: Date?
+    let archiveEntryName: String?
+
+    init(
+        url: URL,
+        basename: String,
+        normalizedName: String,
+        byteCount: Int,
+        md5: String,
+        modifiedAt: Date?,
+        archiveEntryName: String? = nil
+    ) {
+        self.url = url
+        self.basename = basename
+        self.normalizedName = normalizedName
+        self.byteCount = byteCount
+        self.md5 = md5
+        self.modifiedAt = modifiedAt
+        self.archiveEntryName = archiveEntryName
+    }
 }
 
 struct LocalROMIndex: Sendable {
@@ -129,40 +148,51 @@ enum LocalROMMatcher {
         index: LocalROMIndex,
         checksums: ROMChecksumIndex
     ) -> URL? {
+        matchFile(entry: entry, localRoots: [localRoot], index: index, checksums: checksums)?.url
+    }
+
+    static func matchFile(
+        entry: ManifestEntry,
+        localRoots: [URL],
+        index: LocalROMIndex,
+        checksums: ROMChecksumIndex
+    ) -> LocalROMFile? {
         let expectedMD5 = checksums.md5(for: entry.destination)
 
-        let exact = localRoot.appendingPathComponent(entry.destination).standardizedFileURL
-        if let exactFile = index.byURL[exact] ?? LocalROMIndex.inspect(exact) {
-            if let expectedMD5, exactFile.md5 != expectedMD5 {
-                return nil
+        for localRoot in localRoots {
+            let exact = localRoot.appendingPathComponent(entry.destination).standardizedFileURL
+            if let exactFile = index.byURL[exact] ?? LocalROMIndex.inspect(exact) {
+                if let expectedMD5, exactFile.md5 != expectedMD5 {
+                    continue
+                }
+                return exactFile
             }
-            return exactFile.url
         }
 
         if let expectedMD5, let file = index.byMD5[expectedMD5]?.first {
-            return file.url
+            return file
         }
 
         let destinationBasename = (entry.destination as NSString).lastPathComponent.lowercased()
         if let file = verifiedCandidate(index.byBasename[destinationBasename], expectedMD5: expectedMD5) {
-            return file.url
+            return file
         }
 
         let sourceBasename = ((entry.source as NSString).lastPathComponent as NSString)
             .deletingPathExtension
             .lowercased()
         if let file = verifiedCandidate(index.byBasename["\(sourceBasename).rom"], expectedMD5: expectedMD5) {
-            return file.url
+            return file
         }
 
         let normalizedSource = LocalROMIndex.normalizeName((entry.source as NSString).lastPathComponent)
         if let file = verifiedCandidate(index.byNormalizedName[normalizedSource], expectedMD5: expectedMD5) {
-            return file.url
+            return file
         }
 
         if let aliasKeys = aliasKeys(for: entry),
            let file = matchAliasKeys(aliasKeys, in: index, checksums: checksums, destination: entry.destination) {
-            return file.url
+            return file
         }
 
         return nil

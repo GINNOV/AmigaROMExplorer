@@ -24,3 +24,4 @@ jobs:
       run_tests: true
       verify_universal_binaries: |
         AmigaROMExplorer.app/Contents/MacOS/AmigaROMExplorer
+        AmigaROMExplorer.app/Contents/PlugIns/AmigaROMExplorerQL.appex/Contents/MacOS/AmigaROMExplorerQL

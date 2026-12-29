@@ -10,6 +10,13 @@ struct HardwareModel: Identifiable, Hashable, Codable, Sendable {
     let summary: String
     let symbolName: String
 
+    var imageAssetName: String {
+        switch id {
+        case "a600hd": "hardware-a600"
+        default: "hardware-\(id)"
+        }
+    }
+
     static let catalog: [HardwareModel] = [
         HardwareModel(
             id: "a1000",

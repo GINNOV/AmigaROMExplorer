@@ -12,7 +12,7 @@
   ],
   "purpose" : "Enables CD-based boot, audio CD playback, and console-style startup on CDTV\/CD32, or CD-ROM expansion on A500-class machines.",
   "researchSource" : "knowledgeBase",
-  "researchedAt" : 820235453.597041,
+  "researchedAt" : 820237836.364956,
   "romID" : "extended-rom\/cdtv\/v2-7\/standard\/cdtv-extended-rom-v2-7-1992-commodore-cdtv.rom",
   "summary" : "Extended ROM firmware for Commodore CDTV. Adds CD filesystem support, audio\/CD streaming helpers, and boot logic beyond standard Kickstart.",
   "technicalInsights" : [

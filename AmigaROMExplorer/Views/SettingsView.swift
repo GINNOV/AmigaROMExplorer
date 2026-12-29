@@ -88,7 +88,7 @@ struct SettingsView: View {
                             if viewModel.enableSubAgents {
                                 VStack(alignment: .leading, spacing: 12) {
                                     settingsField("Ollama base URL", text: $viewModel.ollamaBaseURL)
-                                    settingsField("Ollama model", text: $viewModel.ollamaModel)
+                                    ollamaModelControl
 
                                     Button("Use recommended model (llama3.2)") {
                                         viewModel.ollamaBaseURL = AppSettings.defaultOllamaBaseURL
@@ -162,24 +162,86 @@ struct SettingsView: View {
         }
     }
 
+    private var ollamaModelControl: some View {
+        @Bindable var viewModel = viewModel
+
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("Ollama model")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                Spacer()
+                if !viewModel.availableOllamaModels.isEmpty {
+                    let installed = viewModel.availableOllamaModels.contains(viewModel.ollamaModel)
+                    Text(installed ? "Installed" : "Not pulled")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(installed ? .green : .orange)
+                }
+                Button("Refresh Models", systemImage: "arrow.clockwise") {
+                    viewModel.fetchOllamaModels()
+                }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+                .disabled(viewModel.isLoadingOllamaModels)
+            }
+
+            if viewModel.availableOllamaModels.isEmpty {
+                TextField("Ollama model", text: $viewModel.ollamaModel)
+                    .textFieldStyle(.plain)
+                    .font(.body.monospaced())
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 10)
+                    .background(AmigaTheme.cardFill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .stroke(AmigaTheme.cardStroke, lineWidth: 1)
+                    )
+            } else {
+                Picker("Ollama model", selection: $viewModel.ollamaModel) {
+                    ForEach(viewModel.availableOllamaModels, id: \.self) { name in
+                        Text(name).tag(name)
+                    }
+                    if !viewModel.availableOllamaModels.contains(viewModel.ollamaModel) {
+                        Text("\(viewModel.ollamaModel) (missing)").tag(viewModel.ollamaModel)
+                    }
+                }
+                .labelsHidden()
+            }
+        }
+    }
+
     private var localLibraryControls: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if viewModel.firmwareDirectoryPath.isEmpty {
-                Text("No ROM folder selected yet.")
+            if viewModel.firmwareDirectoryPaths.isEmpty {
+                Text("No ROM folders selected yet.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             } else {
-                Text(viewModel.firmwareDirectoryPath)
-                    .font(.caption.monospaced())
-                    .textSelection(.enabled)
-                    .padding(10)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(AmigaTheme.cardFill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(viewModel.firmwareDirectoryPaths, id: \.self) { path in
+                        HStack {
+                            Text(path)
+                                .font(.caption.monospaced())
+                                .textSelection(.enabled)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                            Spacer()
+                            Button("Remove folder", systemImage: "minus.circle.fill") {
+                                viewModel.removeLocalFirmwareDirectory(path)
+                            }
+                            .labelStyle(.iconOnly)
+                            .buttonStyle(.borderless)
+                            .foregroundStyle(.secondary)
+                        }
+                        .padding(10)
+                        .background(AmigaTheme.cardFill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    }
+                }
 
                 if let report = viewModel.catalog.localScanReport {
                     LocalROMScanSummaryView(report: report)
                 } else if viewModel.catalog.isLoading {
-                    Text("Scanning ROM folder…")
+                    Text("Scanning ROM folders…")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 } else {
@@ -190,12 +252,12 @@ struct SettingsView: View {
             }
 
             HStack(spacing: 12) {
-                Button("Choose Folder…") { chooseDirectory() }
+                Button("Add Folder…") { chooseDirectory(append: true) }
                     .buttonStyle(.borderedProminent)
                     .tint(AmigaTheme.accentOrange)
 
-                if !viewModel.firmwareDirectoryPath.isEmpty {
-                    Button("Clear Selection") {
+                if !viewModel.firmwareDirectoryPaths.isEmpty {
+                    Button("Clear All") {
                         viewModel.setLocalFirmwareDirectory(nil)
                     }
                     .buttonStyle(.bordered)
@@ -270,7 +332,7 @@ struct SettingsView: View {
         .buttonStyle(.plain)
     }
 
-    private func chooseDirectory() {
+    private func chooseDirectory(append: Bool = false) {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
@@ -280,7 +342,11 @@ struct SettingsView: View {
         panel.begin { response in
             guard response == .OK, let url = panel.url else { return }
             viewModel.catalogMode = .localLibrary
-            viewModel.setLocalFirmwareDirectory(url.path)
+            if append {
+                viewModel.addLocalFirmwareDirectory(url.path)
+            } else {
+                viewModel.setLocalFirmwareDirectory(url.path)
+            }
         }
     }
 }

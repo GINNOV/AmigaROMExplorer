@@ -1,0 +1,28 @@
+{
+  "compatibilityNotes" : "Runs on A500\/A600\/A1200\/A2000\/A4000-class emulators and accelerators.",
+  "contentsDescription" : "Open-source Exec, DOS, Graphics, Intuition, and device drivers compiled for Motorola 68k Amiga targets.",
+  "hardwareIDs" : [
+    "a1200",
+    "a2000",
+    "a4000",
+    "a500",
+    "a600"
+  ],
+  "history" : "The AROS Research Operating System project has built an API-compatible AmigaOS replacement since the 1990s; the m68k ROM targets classic machines and FPGA cores.",
+  "notableLibraries" : [
+    "exec.library",
+    "dos.library",
+    "graphics.library",
+    "intuition.library"
+  ],
+  "purpose" : "Enables legal out-of-the-box emulation and running Amiga software without proprietary Kickstart images.",
+  "researchSource" : "knowledgeBase",
+  "researchedAt" : 820237836.409529,
+  "romID" : "kickstart\/aros-m68k\/a500-a600-a1200-a2000-a4000\/good\/aros-m68k-kickstart-replacement-2024-good.rom",
+  "summary" : "AROS m68k is an open-source, clean-room Kickstart replacement compatible with classic Amiga hardware and emulators without copyrighted Commodore ROMs.",
+  "technicalInsights" : [
+    "Bundled with WinUAE\/FS-UAE\/vAmiga as a legal fallback when no Commodore ROM is supplied.",
+    "Great compatibility for Workbench apps and demos; some picky OCS games still expect Kickstart 1.3."
+  ],
+  "title" : "AROS m68k Kickstart Replacement"
+}

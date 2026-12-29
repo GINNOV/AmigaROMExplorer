@@ -3,7 +3,15 @@ import Foundation
 enum BundledCacheExporter {
     static func export(from manifestSource: URL, to outputDirectory: URL) async throws {
         let contents = try String(contentsOf: manifestSource, encoding: .utf8)
-        let entries = ROMCatalogStore.deduplicate(ManifestParser.parse(contents: contents))
+        var parsedEntries = ManifestParser.parse(contents: contents)
+
+        let modernSource = manifestSource.deletingLastPathComponent().appendingPathComponent("modern_catalog.tsv")
+        if FileManager.default.fileExists(atPath: modernSource.path),
+           let modernContents = try? String(contentsOf: modernSource, encoding: .utf8) {
+            parsedEntries.append(contentsOf: ManifestParser.parse(contents: modernContents))
+        }
+
+        let entries = ROMCatalogStore.deduplicate(parsedEntries)
 
         try FileManager.default.createDirectory(at: outputDirectory, withIntermediateDirectories: true)
         let manifestDest = outputDirectory.appendingPathComponent("manifest.tsv")

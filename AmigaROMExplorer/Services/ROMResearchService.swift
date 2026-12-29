@@ -184,6 +184,17 @@ final class ROMResearchService {
         )
     }
 
+    func resetResearch(for item: ROMCatalogItem) {
+        activeTasks.removeValue(forKey: item.id)?.cancel()
+        previousCompleted.removeValue(forKey: item.id)
+        let baseline = ROMKnowledgeBase.baselineResearch(for: item)
+        states[item.id] = .completed(baseline)
+        recountCompleted()
+        Task {
+            await cache.store(baseline)
+        }
+    }
+
     func cancelAllResearch() {
         let tasks = Array(activeTasks.values)
         activeTasks.removeAll()

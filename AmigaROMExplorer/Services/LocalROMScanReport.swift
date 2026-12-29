@@ -58,6 +58,118 @@ struct LocalROMScanReport: Equatable, Sendable {
     var hasIssues: Bool {
         !checksumMismatches.isEmpty || !unrecognizedFiles.isEmpty || !skippedArchiveFiles.isEmpty
     }
+
+    func exportMarkdown() -> String {
+        var lines: [String] = [
+            "# Amiga ROM Explorer Scan Audit",
+            "",
+            summaryLine,
+            ""
+        ]
+
+        if !checksumMismatches.isEmpty {
+            lines.append("## Checksum Mismatches")
+            lines.append("")
+            lines.append("| File | Hint | Expected MD5 | Found MD5 |")
+            lines.append("| --- | --- | --- | --- |")
+            for item in checksumMismatches {
+                lines.append("| `\(item.file.displayName)` | \(item.hint) | `\(item.expectedMD5 ?? "—")` | `\(item.file.md5)` |")
+            }
+            lines.append("")
+        }
+
+        if !unrecognizedFiles.isEmpty {
+            lines.append("## Unrecognized Files")
+            lines.append("")
+            lines.append("| File | Size (bytes) | MD5 |")
+            lines.append("| --- | ---: | --- |")
+            for item in unrecognizedFiles {
+                lines.append("| `\(item.displayName)` | \(item.byteCount) | `\(item.md5)` |")
+            }
+            lines.append("")
+        }
+
+        if !skippedArchiveFiles.isEmpty {
+            lines.append("## Skipped Archives")
+            lines.append("")
+            for item in skippedArchiveFiles {
+                lines.append("- `\(item.displayName)` (\(item.byteCount) bytes)")
+            }
+            lines.append("")
+        }
+
+        return lines.joined(separator: "\n")
+    }
+
+    func exportCSV() -> String {
+        func esc(_ value: String) -> String {
+            "\"\(value.replacingOccurrences(of: "\"", with: "\"\""))\""
+        }
+        var rows: [String] = ["category,file,size_bytes,md5,expected_md5,hint"]
+        for m in checksumMismatches {
+            rows.append(["mismatch", m.file.displayName, String(m.file.byteCount), m.file.md5, m.expectedMD5 ?? "", m.hint].map(esc).joined(separator: ","))
+        }
+        for u in unrecognizedFiles {
+            rows.append(["unrecognized", u.displayName, String(u.byteCount), u.md5, "", "Not in reference catalog"].map(esc).joined(separator: ","))
+        }
+        for s in skippedArchiveFiles {
+            rows.append(["skipped_archive", s.displayName, String(s.byteCount), "", "", "Extract before scanning"].map(esc).joined(separator: ","))
+        }
+        return rows.joined(separator: "\n")
+    }
+
+    func exportJSON() -> String {
+        struct Payload: Encodable {
+            let summary: String
+            let scannedFirmwareFiles: Int
+            let matchedCatalogEntries: Int
+            let checksumMismatches: [Mismatch]
+            let unrecognizedFiles: [FileEntry]
+            let skippedArchiveFiles: [FileEntry]
+        }
+        struct Mismatch: Encodable {
+            let file: String
+            let path: String
+            let md5: String
+            let expectedMD5: String?
+            let hint: String
+            let catalogDestination: String?
+        }
+        struct FileEntry: Encodable {
+            let file: String
+            let path: String
+            let byteCount: Int
+            let md5: String
+        }
+        let payload = Payload(
+            summary: summaryLine,
+            scannedFirmwareFiles: scannedFirmwareFiles,
+            matchedCatalogEntries: matchedCatalogEntries,
+            checksumMismatches: checksumMismatches.map {
+                Mismatch(
+                    file: $0.file.displayName,
+                    path: $0.file.url.path,
+                    md5: $0.file.md5,
+                    expectedMD5: $0.expectedMD5,
+                    hint: $0.hint,
+                    catalogDestination: $0.catalogDestination
+                )
+            },
+            unrecognizedFiles: unrecognizedFiles.map {
+                FileEntry(file: $0.displayName, path: $0.url.path, byteCount: $0.byteCount, md5: $0.md5)
+            },
+            skippedArchiveFiles: skippedArchiveFiles.map {
+                FileEntry(file: $0.displayName, path: $0.url.path, byteCount: $0.byteCount, md5: $0.md5)
+            }
+        )
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        guard let data = try? encoder.encode(payload),
+              let string = String(data: data, encoding: .utf8) else {
+            return "{}"
+        }
+        return string
+    }
 }
 
 struct LocalROMScanBundle: Sendable {
@@ -70,6 +182,23 @@ enum LocalROMScanner {
 
     static func scan(root: URL) -> LocalROMScanBundle {
         scanSinglePass(root: root)
+    }
+
+    static func scan(roots: [URL]) -> LocalROMScanBundle {
+        var allFiles: [LocalROMFile] = []
+        var allSkipped: [ScannedROMFileSummary] = []
+        var seenSkipped = Set<String>()
+
+        for root in roots {
+            let bundle = scanSinglePass(root: root)
+            allFiles.append(contentsOf: bundle.index.files)
+            for skipped in bundle.skippedArchives where seenSkipped.insert(skipped.id).inserted {
+                allSkipped.append(skipped)
+            }
+        }
+
+        allSkipped.sort { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+        return LocalROMScanBundle(index: LocalROMIndex.index(from: allFiles), skippedArchives: allSkipped)
     }
 
     static func scanSinglePass(root: URL) -> LocalROMScanBundle {
@@ -87,7 +216,36 @@ enum LocalROMScanner {
 
         for case let fileURL as URL in enumerator {
             let ext = fileURL.pathExtension.lowercased()
-            if archiveExtensions.contains(ext) {
+            if ext == "zip" {
+                let values = try? fileURL.resourceValues(forKeys: [.isRegularFileKey, .isDirectoryKey, .fileSizeKey, .contentModificationDateKey])
+                if values?.isDirectory == true || values?.isRegularFile == false { continue }
+                let zipEntries = ZIPArchiveReader.extractFirmwareEntries(from: fileURL)
+                if zipEntries.isEmpty {
+                    skipped.append(
+                        ScannedROMFileSummary(
+                            url: fileURL,
+                            displayName: fileURL.lastPathComponent,
+                            md5: "",
+                            byteCount: values?.fileSize ?? 0
+                        )
+                    )
+                } else {
+                    for entry in zipEntries {
+                        let entryBasename = ((entry.name as NSString).lastPathComponent).lowercased()
+                        files.append(
+                            LocalROMFile(
+                                url: fileURL,
+                                basename: entryBasename,
+                                normalizedName: LocalROMIndex.normalizeName(entryBasename),
+                                byteCount: entry.data.count,
+                                md5: ROMBinaryInspector.md5Hex(entry.data),
+                                modifiedAt: values?.contentModificationDate,
+                                archiveEntryName: entry.name
+                            )
+                        )
+                    }
+                }
+            } else if archiveExtensions.contains(ext) {
                 let values = try? fileURL.resourceValues(forKeys: [.isRegularFileKey, .isDirectoryKey, .fileSizeKey])
                 if values?.isDirectory == true || values?.isRegularFile == false { continue }
                 skipped.append(
@@ -125,9 +283,16 @@ enum LocalROMScanAnalyzer {
         for file in scanBundle.index.files {
             guard !normalizedMatched.contains(file.url.standardizedFileURL) else { continue }
 
+            let displayName: String
+            if let entryName = file.archiveEntryName {
+                displayName = "\(file.url.lastPathComponent) → \((entryName as NSString).lastPathComponent)"
+            } else {
+                displayName = file.url.lastPathComponent
+            }
+
             let summary = ScannedROMFileSummary(
                 url: file.url,
-                displayName: file.url.lastPathComponent,
+                displayName: displayName,
                 md5: file.md5,
                 byteCount: file.byteCount
             )

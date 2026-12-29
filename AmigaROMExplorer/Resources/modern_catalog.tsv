@@ -1,0 +1,24 @@
+source	destination	status
+Kickstart v3.1.4 r46.143 (2018)(Hyperion Entertainment)(A500-A600-A2000)[!].rom	kickstart/v3-1-4-r46-143/a500-a600-a2000/good/kickstart-v3-1-4-r46-143-2018-hyperion-a500-a600-a2000-good.rom	moved
+Kickstart v3.1.4 r46.143 (2018)(Hyperion Entertainment)(A1200)[!].rom	kickstart/v3-1-4-r46-143/a1200/good/kickstart-v3-1-4-r46-143-2018-hyperion-a1200-good.rom	moved
+Kickstart v3.1.4 r46.143 (2018)(Hyperion Entertainment)(A3000)[!].rom	kickstart/v3-1-4-r46-143/a3000/good/kickstart-v3-1-4-r46-143-2018-hyperion-a3000-good.rom	moved
+Kickstart v3.1.4 r46.143 (2018)(Hyperion Entertainment)(A4000)[!].rom	kickstart/v3-1-4-r46-143/a4000/good/kickstart-v3-1-4-r46-143-2018-hyperion-a4000-good.rom	moved
+Kickstart v3.1.4 r46.143 (2018)(Hyperion Entertainment)(A4000T)[!].rom	kickstart/v3-1-4-r46-143/a4000t/good/kickstart-v3-1-4-r46-143-2018-hyperion-a4000t-good.rom	moved
+Kickstart v3.2 r47.96 (2021)(Hyperion Entertainment)(A500-A600-A2000)[!].rom	kickstart/v3-2-r47-96/a500-a600-a2000/good/kickstart-v3-2-r47-96-2021-hyperion-a500-a600-a2000-good.rom	moved
+Kickstart v3.2 r47.96 (2021)(Hyperion Entertainment)(A1200)[!].rom	kickstart/v3-2-r47-96/a1200/good/kickstart-v3-2-r47-96-2021-hyperion-a1200-good.rom	moved
+Kickstart v3.2 r47.96 (2021)(Hyperion Entertainment)(A3000)[!].rom	kickstart/v3-2-r47-96/a3000/good/kickstart-v3-2-r47-96-2021-hyperion-a3000-good.rom	moved
+Kickstart v3.2 r47.96 (2021)(Hyperion Entertainment)(A4000)[!].rom	kickstart/v3-2-r47-96/a4000/good/kickstart-v3-2-r47-96-2021-hyperion-a4000-good.rom	moved
+Kickstart v3.2.1 r47.102 (2021)(Hyperion Entertainment)(A500-A600-A2000)[!].rom	kickstart/v3-2-1-r47-102/a500-a600-a2000/good/kickstart-v3-2-1-r47-102-2021-hyperion-a500-a600-a2000-good.rom	moved
+Kickstart v3.2.1 r47.102 (2021)(Hyperion Entertainment)(A1200)[!].rom	kickstart/v3-2-1-r47-102/a1200/good/kickstart-v3-2-1-r47-102-2021-hyperion-a1200-good.rom	moved
+Kickstart v3.2.1 r47.102 (2021)(Hyperion Entertainment)(A3000)[!].rom	kickstart/v3-2-1-r47-102/a3000/good/kickstart-v3-2-1-r47-102-2021-hyperion-a3000-good.rom	moved
+Kickstart v3.2.1 r47.102 (2021)(Hyperion Entertainment)(A4000)[!].rom	kickstart/v3-2-1-r47-102/a4000/good/kickstart-v3-2-1-r47-102-2021-hyperion-a4000-good.rom	moved
+Kickstart v3.2.2 r47.111 (2023)(Hyperion Entertainment)(A500-A600-A2000)[!].rom	kickstart/v3-2-2-r47-111/a500-a600-a2000/good/kickstart-v3-2-2-r47-111-2023-hyperion-a500-a600-a2000-good.rom	moved
+Kickstart v3.2.2 r47.111 (2023)(Hyperion Entertainment)(A1200)[!].rom	kickstart/v3-2-2-r47-111/a1200/good/kickstart-v3-2-2-r47-111-2023-hyperion-a1200-good.rom	moved
+Kickstart v3.2.2 r47.111 (2023)(Hyperion Entertainment)(A3000)[!].rom	kickstart/v3-2-2-r47-111/a3000/good/kickstart-v3-2-2-r47-111-2023-hyperion-a3000-good.rom	moved
+Kickstart v3.2.2 r47.111 (2023)(Hyperion Entertainment)(A4000)[!].rom	kickstart/v3-2-2-r47-111/a4000/good/kickstart-v3-2-2-r47-111-2023-hyperion-a4000-good.rom	moved
+DiagROM v1.2.1 (2020)(John Hertell)(A500-A600-A2000)[!].rom	boot-rom/diagrom/v1-2-1/good/diagrom-v1-2-1-2020-16bit-a500-a600-a2000.rom	moved
+DiagROM v1.2.1 (2020)(John Hertell)(A1200-A3000-A4000)[!].rom	boot-rom/diagrom/v1-2-1/good/diagrom-v1-2-1-2020-32bit-a1200-a3000-a4000.rom	moved
+DiagROM v1.3 (2023)(John Hertell)(A500-A600-A2000)[!].rom	boot-rom/diagrom/v1-3/good/diagrom-v1-3-2023-16bit-a500-a600-a2000.rom	moved
+DiagROM v1.3 (2023)(John Hertell)(A1200-A3000-A4000)[!].rom	boot-rom/diagrom/v1-3/good/diagrom-v1-3-2023-32bit-a1200-a3000-a4000.rom	moved
+AROS m68k Kickstart Replacement (2024)(AROS Team)(A500-A600-A1200-A2000-A4000)[!].rom	kickstart/aros-m68k/a500-a600-a1200-a2000-a4000/good/aros-m68k-kickstart-replacement-2024-good.rom	moved
+EmuTOS for Amiga (2024)(EmuTOS Team)(A500-A1000-A2000-A600-A1200)[!].rom	kickstart/emutos/a500-a1000-a2000-a600-a1200/good/emutos-amiga-2024-good.rom	moved

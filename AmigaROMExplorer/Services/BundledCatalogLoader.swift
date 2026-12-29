@@ -6,6 +6,11 @@ enum BundledCatalogLoader {
             ?? Bundle.main.url(forResource: AppSettings.bundledManifestName, withExtension: "tsv", subdirectory: "Resources")
     }
 
+    static func modernCatalogURL() -> URL? {
+        Bundle.main.url(forResource: AppSettings.bundledModernCatalogName, withExtension: "tsv")
+            ?? Bundle.main.url(forResource: AppSettings.bundledModernCatalogName, withExtension: "tsv", subdirectory: "Resources")
+    }
+
     static func researchDirectoryURL() -> URL? {
         guard let resources = Bundle.main.resourceURL else { return nil }
 
@@ -36,7 +41,12 @@ enum BundledCatalogLoader {
             throw BundledCatalogError.missingManifest
         }
         let contents = try String(contentsOf: url, encoding: .utf8)
-        return ManifestParser.parse(contents: contents)
+        var entries = ManifestParser.parse(contents: contents)
+        if let modernURL = modernCatalogURL(),
+           let modernContents = try? String(contentsOf: modernURL, encoding: .utf8) {
+            entries.append(contentsOf: ManifestParser.parse(contents: modernContents))
+        }
+        return entries
     }
 
     enum BundledCatalogError: LocalizedError {

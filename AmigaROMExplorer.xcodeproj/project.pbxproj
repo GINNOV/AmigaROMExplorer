@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		ARE000011 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = ARE000013 /* Sparkle */; };
+		ARE000051 /* AmigaROMExplorerQL.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = ARE000050 /* AmigaROMExplorerQL.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -25,12 +26,34 @@
 			remoteGlobalIDString = ARE000008;
 			remoteInfo = AmigaROMExplorer;
 		};
+		ARE000056 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = ARE000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = ARE000052;
+			remoteInfo = AmigaROMExplorerQL;
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		ARE000058 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				ARE000051 /* AmigaROMExplorerQL.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		ARE000002 /* AmigaROMExplorer.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AmigaROMExplorer.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		ARE000020 /* AmigaROMExplorerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AmigaROMExplorerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		ARE000030 /* AmigaROMExplorerUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AmigaROMExplorerUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		ARE000050 /* AmigaROMExplorerQL.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AmigaROMExplorerQL.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -41,6 +64,20 @@
 			);
 			target = ARE000008 /* AmigaROMExplorer */;
 		};
+		ARE00005C /* Exceptions for "AmigaROMExplorerQL" folder in "AmigaROMExplorerQL" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = ARE000052 /* AmigaROMExplorerQL */;
+		};
+		ARE00005D /* Exceptions for "AmigaROMExplorer" folder in "AmigaROMExplorerQL" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Services/ROMBinaryInspector.swift,
+			);
+			target = ARE000052 /* AmigaROMExplorerQL */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -48,6 +85,7 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				ARE000040 /* Exceptions for "AmigaROMExplorer" folder in "AmigaROMExplorer" target */,
+				ARE00005D /* Exceptions for "AmigaROMExplorer" folder in "AmigaROMExplorerQL" target */,
 			);
 			path = AmigaROMExplorer;
 			sourceTree = "<group>";
@@ -60,6 +98,14 @@
 		ARE000031 /* AmigaROMExplorerUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = AmigaROMExplorerUITests;
+			sourceTree = "<group>";
+		};
+		ARE00005B /* AmigaROMExplorerQL */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				ARE00005C /* Exceptions for "AmigaROMExplorerQL" folder in "AmigaROMExplorerQL" target */,
+			);
+			path = AmigaROMExplorerQL;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -87,6 +133,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		ARE000054 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -94,6 +147,7 @@
 			isa = PBXGroup;
 			children = (
 				ARE000004 /* AmigaROMExplorer */,
+				ARE00005B /* AmigaROMExplorerQL */,
 				ARE000021 /* AmigaROMExplorerTests */,
 				ARE000031 /* AmigaROMExplorerUITests */,
 				ARE000007 /* Products */,
@@ -104,6 +158,7 @@
 			isa = PBXGroup;
 			children = (
 				ARE000002 /* AmigaROMExplorer.app */,
+				ARE000050 /* AmigaROMExplorerQL.appex */,
 				ARE000020 /* AmigaROMExplorerTests.xctest */,
 				ARE000030 /* AmigaROMExplorerUITests.xctest */,
 			);
@@ -120,10 +175,12 @@
 				ARE00000A /* Sources */,
 				ARE000005 /* Frameworks */,
 				ARE00000B /* Resources */,
+				ARE000058 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				ARE000057 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				ARE000004 /* AmigaROMExplorer */,
@@ -135,6 +192,26 @@
 			productName = AmigaROMExplorer;
 			productReference = ARE000002 /* AmigaROMExplorer.app */;
 			productType = "com.apple.product-type.application";
+		};
+		ARE000052 /* AmigaROMExplorerQL */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = ARE00005A /* Build configuration list for PBXNativeTarget "AmigaROMExplorerQL" */;
+			buildPhases = (
+				ARE000053 /* Sources */,
+				ARE000054 /* Frameworks */,
+				ARE000055 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				ARE00005B /* AmigaROMExplorerQL */,
+			);
+			name = AmigaROMExplorerQL;
+			productName = AmigaROMExplorerQL;
+			productReference = ARE000050 /* AmigaROMExplorerQL.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 		ARE000022 /* AmigaROMExplorerTests */ = {
 			isa = PBXNativeTarget;
@@ -219,6 +296,7 @@
 			projectRoot = "";
 			targets = (
 				ARE000008 /* AmigaROMExplorer */,
+				ARE000052 /* AmigaROMExplorerQL */,
 				ARE000022 /* AmigaROMExplorerTests */,
 				ARE000032 /* AmigaROMExplorerUITests */,
 			);
@@ -241,6 +319,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		ARE000035 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		ARE000055 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -271,6 +356,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		ARE000053 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -283,6 +375,11 @@
 			isa = PBXTargetDependency;
 			target = ARE000008 /* AmigaROMExplorer */;
 			targetProxy = ARE000036 /* PBXContainerItemProxy */;
+		};
+		ARE000057 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = ARE000052 /* AmigaROMExplorerQL */;
+			targetProxy = ARE000056 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -419,7 +516,7 @@
 				CODE_SIGN_ENTITLEMENTS = AmigaROMExplorer/AmigaROMExplorer.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 8;
+				CURRENT_PROJECT_VERSION = 9;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = QQ9PTQU945;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -430,7 +527,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = GINNOV.AmigaROMExplorer;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -448,7 +545,7 @@
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 8;
+				CURRENT_PROJECT_VERSION = 9;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = QQ9PTQU945;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -459,10 +556,63 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = GINNOV.AmigaROMExplorer;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		ARE00005E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = AmigaROMExplorerQL/AmigaROMExplorerQL.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 9;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = QQ9PTQU945;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = AmigaROMExplorerQL/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = GINNOV.AmigaROMExplorer.QuickLook;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		ARE00005F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = AmigaROMExplorerQL/AmigaROMExplorerQL.entitlements;
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 9;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = QQ9PTQU945;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = AmigaROMExplorerQL/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = GINNOV.AmigaROMExplorer.QuickLook;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 			};
@@ -597,6 +747,15 @@
 			buildConfigurations = (
 				ARE000038 /* Debug */,
 				ARE000039 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		ARE00005A /* Build configuration list for PBXNativeTarget "AmigaROMExplorerQL" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				ARE00005E /* Debug */,
+				ARE00005F /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

@@ -1,0 +1,25 @@
+{
+  "compatibilityNotes" : "Boots on A500\/A1000\/A2000\/A600\/A1200-class hardware and emulators.",
+  "contentsDescription" : "Open-source BIOS, BDOS, VDI, and GEM desktop built specifically for Amiga custom chips and floppy\/IDE hardware.",
+  "hardwareIDs" : [
+    "a1000",
+    "a1200",
+    "a2000",
+    "a500",
+    "a600"
+  ],
+  "history" : "Originally created for Atari ST\/TT\/Falcon machines, EmuTOS added native Amiga hardware support for preservation and open-source enthusiasts.",
+  "notableLibraries" : [
+
+  ],
+  "purpose" : "Provides a fast, completely open-source ROM environment for testing hardware and running GEM applications on Amiga.",
+  "researchSource" : "knowledgeBase",
+  "researchedAt" : 820237836.409843,
+  "romID" : "kickstart\/emutos\/a500-a1000-a2000-a600-a1200\/good\/emutos-amiga-2024-good.rom",
+  "summary" : "EmuTOS for Amiga is an open-source GEM\/TOS-derived operating system ROM ported to classic Commodore Amiga hardware.",
+  "technicalInsights" : [
+    "Does not implement AmigaOS\/Kickstart APIs — boots directly to the EmuTOS desktop.",
+    "Handy for quick hardware bring-up without copyrighted firmware."
+  ],
+  "title" : "EmuTOS for Amiga"
+}

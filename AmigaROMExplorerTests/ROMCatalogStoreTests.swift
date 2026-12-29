@@ -83,4 +83,27 @@ struct ROMCatalogStoreTests {
         #expect(store.items.first?.manifest.status == .moved)
         #expect(store.items.first?.manifest.source == "primary.zip")
     }
+
+    @Test func synchronousReloadCompletesWithoutSelfCancellation() async {
+        let entry = ManifestEntry(
+            source: "Kickstart v1.3 r34.005 (1987-12)(Commodore)(A500)[!].zip",
+            destination: "kickstart/v1-3-r34-005/a500/good/kickstart.rom",
+            status: .moved
+        )
+        let store = ROMCatalogStore(
+            localFirmwareDirectory: nil,
+            manifestLoader: { [entry] },
+            checksumLoader: { ROMChecksumIndex(md5ByDestination: [:]) }
+        )
+
+        store.reload()
+
+        let deadline = Date().addingTimeInterval(3)
+        while store.isLoading && Date() < deadline {
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+
+        #expect(!store.isLoading)
+        #expect(store.items.count == 1)
+    }
 }

@@ -45,8 +45,16 @@ actor ResearchSubAgent {
         }
 
         await onProgress?("\(name): deep research via LLM sub-agent…")
+        let binaryInspection: ROMBinaryInspection? = item.fileInfo.flatMap { info in
+            guard let data = info.loadData() else { return nil }
+            let url = URL(fileURLWithPath: info.absolutePath)
+            let keyURL = url.deletingLastPathComponent().appendingPathComponent("rom.key")
+            let keyData = try? Data(contentsOf: keyURL)
+            return ROMBinaryInspector.inspect(data: data, fileName: info.archiveEntryName ?? url.lastPathComponent, romKeyData: keyData)
+        }
+
         do {
-            let enriched = try await ollama.researchROM(item: item, baseline: baseline)
+            let enriched = try await ollama.researchROM(item: item, baseline: baseline, binaryInspection: binaryInspection)
             let merged = merge(baseline: baseline, enriched: enriched)
             await cache.store(merged)
             await onProgress?("\(name): research complete")

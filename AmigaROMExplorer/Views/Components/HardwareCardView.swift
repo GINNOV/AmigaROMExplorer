@@ -5,9 +5,29 @@ struct HardwareCardView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
+            ZStack(alignment: .bottomLeading) {
+                if let nsImage = NSImage(named: model.imageAssetName) {
+                    Image(nsImage: nsImage)
+                        .resizable()
+                        .aspectRatio(contentMode: .fit)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 112)
+                        .padding(8)
+                        .background(Color.black.opacity(0.28))
+                } else {
+                    Image(systemName: model.symbolName)
+                        .font(.system(size: 36))
+                        .foregroundStyle(AmigaTheme.accentOrange)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 112)
+                        .background(Color.black.opacity(0.2))
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+
             HStack {
                 Image(systemName: model.symbolName)
-                    .font(.title2)
+                    .font(.title3)
                     .foregroundStyle(AmigaTheme.accentOrange)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(model.name)

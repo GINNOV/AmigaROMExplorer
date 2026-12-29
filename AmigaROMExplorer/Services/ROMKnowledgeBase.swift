@@ -47,6 +47,9 @@ enum ROMKnowledgeBase {
     }
 
     private static func kickstartProfile(for item: ROMCatalogItem) -> Profile {
+        if let community = communityKickstartProfile(for: item) {
+            return community
+        }
         let version = item.versionLabel.lowercased()
         let machines = item.machines.map(\.name).joined(separator: ", ")
         let era = kickstartEra(version: version)
@@ -91,7 +94,22 @@ enum ROMKnowledgeBase {
     }
 
     private static func bootROMProfile(for item: ROMCatalogItem) -> Profile {
-        Profile(
+        if item.manifest.destination.lowercased().contains("diagrom") {
+            return Profile(
+                summary: "DiagROM by John Hertell is a modern hardware diagnostic ROM for troubleshooting Amiga motherboards, Chip/Fast RAM, CIA chips, Paula, Denise/Lisa, and serial/parallel ports.",
+                contents: "Self-contained 68k hardware diagnostics with serial console output (9600 8N1), RAM stress tests, register probing, and IRQ verification.",
+                purpose: "Replaces Kickstart temporarily during motherboard repair or restoration to diagnose faults even when Chip RAM or video output is broken.",
+                history: "Maintained actively for the modern Amiga repair community, supporting both 16-bit (A500/A600/A2000) and 32-bit (A1200/A3000/A4000) systems.",
+                insights: [
+                    "Outputs diagnostic logs over the Amiga serial port even with failed Chip RAM.",
+                    "Available in 16-bit and 32-bit builds matching physical ROM sockets.",
+                    "Free for non-commercial hardware repair and preservation."
+                ],
+                libraries: [],
+                compatibility: "Verify 16-bit vs 32-bit socket match for your Amiga model before burning EPROMs."
+            )
+        }
+        return Profile(
             summary: "A3000 boot ROM providing early startup code before Kickstart takes over. The A3000 uses a two-stage boot process with separate ROM0 and ROM1 images.",
             contents: "Low-level diagnostics, memory sizing, SCSI/CPU setup, and handoff logic. Smaller than Kickstart and executed before the main OS ROM.",
             purpose: "Brings the A3000 hardware to a state where SuperKickstart or standard Kickstart can be loaded from ROM or disk.",
@@ -189,6 +207,14 @@ enum ROMKnowledgeBase {
                 ["exec.library", "graphics.library", "intuition.library", "dos.library", "workbench.library"]
             )
         }
+        if version.contains("3.1.4") || version.contains("3.2") {
+            return (
+                "Modern Hyperion AmigaOS Kickstart with large hard-drive support, updated filesystem/SCSI drivers, bug fixes, and improved 68020–68060 compatibility.",
+                "2018–2023: Hyperion Entertainment revived classic AmigaOS development with Kickstart 3.1.4 (r46.143) and the 3.2.x series (r47.x), supporting modern storage and expansion cards.",
+                ["Supports >4 GB drives natively when paired with matching Workbench/OS modules.", "Requires machine-specific ROM images (A500/A600/A2000, A1200, A3000, A4000, A4000T)."],
+                ["exec.library", "graphics.library", "intuition.library", "dos.library", "scsi.device", "workbench.library"]
+            )
+        }
         if version.contains("3.0") || version.contains("3.1") {
             return (
                 "AGA-aware Kickstart with 3.x Workbench, CD32 support hooks, and improved system services.",
@@ -203,6 +229,39 @@ enum ROMKnowledgeBase {
             ["Match ROM revision to target hardware for accurate emulation."],
             ["exec.library", "graphics.library", "dos.library"]
         )
+    }
+
+    private static func communityKickstartProfile(for item: ROMCatalogItem) -> Profile? {
+        let dest = item.manifest.destination.lowercased()
+        if dest.contains("aros-m68k") {
+            return Profile(
+                summary: "AROS m68k is an open-source, clean-room Kickstart replacement compatible with classic Amiga hardware and emulators without copyrighted Commodore ROMs.",
+                contents: "Open-source Exec, DOS, Graphics, Intuition, and device drivers compiled for Motorola 68k Amiga targets.",
+                purpose: "Enables legal out-of-the-box emulation and running Amiga software without proprietary Kickstart images.",
+                history: "The AROS Research Operating System project has built an API-compatible AmigaOS replacement since the 1990s; the m68k ROM targets classic machines and FPGA cores.",
+                insights: [
+                    "Bundled with WinUAE/FS-UAE/vAmiga as a legal fallback when no Commodore ROM is supplied.",
+                    "Great compatibility for Workbench apps and demos; some picky OCS games still expect Kickstart 1.3."
+                ],
+                libraries: ["exec.library", "dos.library", "graphics.library", "intuition.library"],
+                compatibility: "Runs on A500/A600/A1200/A2000/A4000-class emulators and accelerators."
+            )
+        }
+        if dest.contains("emutos") {
+            return Profile(
+                summary: "EmuTOS for Amiga is an open-source GEM/TOS-derived operating system ROM ported to classic Commodore Amiga hardware.",
+                contents: "Open-source BIOS, BDOS, VDI, and GEM desktop built specifically for Amiga custom chips and floppy/IDE hardware.",
+                purpose: "Provides a fast, completely open-source ROM environment for testing hardware and running GEM applications on Amiga.",
+                history: "Originally created for Atari ST/TT/Falcon machines, EmuTOS added native Amiga hardware support for preservation and open-source enthusiasts.",
+                insights: [
+                    "Does not implement AmigaOS/Kickstart APIs — boots directly to the EmuTOS desktop.",
+                    "Handy for quick hardware bring-up without copyrighted firmware."
+                ],
+                libraries: [],
+                compatibility: "Boots on A500/A1000/A2000/A600/A1200-class hardware and emulators."
+            )
+        }
+        return nil
     }
 
     private static func cartridgeDetails(name: String, item: ROMCatalogItem) -> Profile {

@@ -1,0 +1,24 @@
+{
+  "compatibilityNotes" : "Verify 16-bit vs 32-bit socket match for your Amiga model before burning EPROMs.",
+  "contentsDescription" : "Self-contained 68k hardware diagnostics with serial console output (9600 8N1), RAM stress tests, register probing, and IRQ verification.",
+  "hardwareIDs" : [
+    "a1200",
+    "a3000",
+    "a4000"
+  ],
+  "history" : "Maintained actively for the modern Amiga repair community, supporting both 16-bit (A500\/A600\/A2000) and 32-bit (A1200\/A3000\/A4000) systems.",
+  "notableLibraries" : [
+
+  ],
+  "purpose" : "Replaces Kickstart temporarily during motherboard repair or restoration to diagnose faults even when Chip RAM or video output is broken.",
+  "researchSource" : "knowledgeBase",
+  "researchedAt" : 820237836.409232,
+  "romID" : "boot-rom\/diagrom\/v1-3\/good\/diagrom-v1-3-2023-32bit-a1200-a3000-a4000.rom",
+  "summary" : "DiagROM by John Hertell is a modern hardware diagnostic ROM for troubleshooting Amiga motherboards, Chip\/Fast RAM, CIA chips, Paula, Denise\/Lisa, and serial\/parallel ports.",
+  "technicalInsights" : [
+    "Outputs diagnostic logs over the Amiga serial port even with failed Chip RAM.",
+    "Available in 16-bit and 32-bit builds matching physical ROM sockets.",
+    "Free for non-commercial hardware repair and preservation."
+  ],
+  "title" : "DiagROM v1.3"
+}

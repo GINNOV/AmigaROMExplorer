@@ -75,4 +75,29 @@ struct ROMFileInfo: Hashable, Sendable {
     let byteCount: Int
     let md5: String?
     let modifiedAt: Date?
+    let archiveEntryName: String?
+
+    init(
+        absolutePath: String,
+        byteCount: Int,
+        md5: String?,
+        modifiedAt: Date?,
+        archiveEntryName: String? = nil
+    ) {
+        self.absolutePath = absolutePath
+        self.byteCount = byteCount
+        self.md5 = md5
+        self.modifiedAt = modifiedAt
+        self.archiveEntryName = archiveEntryName
+    }
+
+    var isInsideArchive: Bool { archiveEntryName != nil }
+
+    func loadData() -> Data? {
+        let url = URL(fileURLWithPath: absolutePath)
+        if let archiveEntryName {
+            return ZIPArchiveReader.extractEntry(named: archiveEntryName, from: url)
+        }
+        return try? Data(contentsOf: url, options: [.mappedIfSafe])
+    }
 }

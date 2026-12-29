@@ -35,12 +35,31 @@ struct OllamaClient: Sendable {
         }
     }
 
-    func researchROM(item: ROMCatalogItem, baseline: ROMResearch) async throws -> ROMResearch {
+    func listModels() async throws -> [String] {
+        guard let baseURL else {
+            throw OllamaError.invalidBaseURL(rawBaseURL)
+        }
+        var request = URLRequest(url: baseURL.appendingPathComponent("api/tags"))
+        request.timeoutInterval = 4
+        let (data, response) = try await URLSession.shared.data(for: request)
+        let statusCode = (response as? HTTPURLResponse)?.statusCode
+        guard statusCode == 200 else {
+            throw OllamaError.badResponse(statusCode: statusCode)
+        }
+        let decoded = try JSONDecoder().decode(OllamaTagsResponse.self, from: data)
+        return decoded.models.map(\.name).sorted()
+    }
+
+    func researchROM(
+        item: ROMCatalogItem,
+        baseline: ROMResearch,
+        binaryInspection: ROMBinaryInspection? = nil
+    ) async throws -> ROMResearch {
         guard let baseURL else {
             throw OllamaError.invalidBaseURL(rawBaseURL)
         }
 
-        let prompt = researchPrompt(item: item, baseline: baseline)
+        let prompt = researchPrompt(item: item, baseline: baseline, binaryInspection: binaryInspection)
         let body = OllamaChatRequest(
             model: model,
             stream: false,
@@ -91,8 +110,23 @@ struct OllamaClient: Sendable {
         """
     }
 
-    private func researchPrompt(item: ROMCatalogItem, baseline: ROMResearch) -> String {
-        """
+    private func researchPrompt(
+        item: ROMCatalogItem,
+        baseline: ROMResearch,
+        binaryInspection: ROMBinaryInspection?
+    ) -> String {
+        let telemetryBlock: String
+        if let binaryInspection {
+            telemetryBlock = """
+
+            Verified binary telemetry from local ROM file:
+            \(binaryInspection.promptContextSummary)
+            """
+        } else {
+            telemetryBlock = ""
+        }
+
+        return """
         Deep-research this Amiga ROM entry.
 
         Manifest source archive: \(item.manifest.source)
@@ -104,7 +138,7 @@ struct OllamaClient: Sendable {
         Variant: \(item.variantLabel)
         Machines: \(item.machines.map(\.name).joined(separator: ", "))
         File size bytes: \(item.fileInfo?.byteCount ?? 0)
-        MD5: \(item.fileInfo?.md5 ?? "unknown")
+        MD5: \(item.fileInfo?.md5 ?? "unknown")\(telemetryBlock)
 
         Baseline summary for refinement:
         \(baseline.summary)
@@ -146,6 +180,14 @@ private struct OllamaChatRequest: Encodable {
 private struct OllamaChatMessage: Encodable {
     let role: String
     let content: String
+}
+
+private struct OllamaTagsResponse: Decodable {
+    struct Model: Decodable {
+        let name: String
+    }
+
+    let models: [Model]
 }
 
 private struct OllamaChatResponse: Decodable {

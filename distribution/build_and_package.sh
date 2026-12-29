@@ -3,21 +3,15 @@ set -euo pipefail
 
 PROJECT_NAME="AmigaROMExplorer"
 PROJECT_PATH="../${PROJECT_NAME}.xcodeproj"
-SCHEME="AmigaROMExplorer"
+SCHEME="AmigaROMExplorer - Release"
 CONFIGURATION="Release"
-ARCHIVE_PATH="./build/${PROJECT_NAME}.xcarchive"
-EXPORT_PATH="./build"
-APP_PATH="${EXPORT_PATH}/${PROJECT_NAME}.app"
 DERIVED_DATA_PATH="${DERIVED_DATA_PATH:-}"
 MIN_SPACE_MB=1024
-BUMP_BUILD=1
+BUMP_BUILD=0
 REGENERATE_CATALOG=0
 
 usage() {
-    echo "Usage: $0 [--no-bump] [--regenerate-catalog] [--derived-data <path>]"
-    echo "  --no-bump              Rebuild using the current Xcode build number without incrementing"
-    echo "  --regenerate-catalog   Regenerate bundled research profiles before archiving"
-    echo "  --derived-data <path>  Optional DerivedData path for xcodebuild & Sparkle tools"
+    echo "Usage: $0 [--project <path>] [--scheme <scheme>] [--configuration <config>] [--derived-data <path>] [--bump|--no-bump] [--regenerate-catalog]"
     echo
     echo "Env vars:"
     echo "  SPARKLE_PUBLIC_KEY           Optional expected Ed25519 public key (base64)"
@@ -28,22 +22,31 @@ usage() {
 
 while [[ "$#" -gt 0 ]]; do
     case "$1" in
+        --project) PROJECT_PATH="$2"; shift 2 ;;
+        --scheme) SCHEME="$2"; shift 2 ;;
+        --configuration) CONFIGURATION="$2"; shift 2 ;;
+        --derived-data) DERIVED_DATA_PATH="$2"; shift 2 ;;
+        --bump) BUMP_BUILD=1; shift ;;
         --no-bump) BUMP_BUILD=0; shift ;;
         --regenerate-catalog) REGENERATE_CATALOG=1; shift ;;
-        --derived-data) DERIVED_DATA_PATH="$2"; shift 2 ;;
         -h|--help) usage ;;
         *) usage ;;
     esac
 done
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ARCHIVE_PATH="${SCRIPT_DIR}/build/${PROJECT_NAME}.xcarchive"
+EXPORT_PATH="${SCRIPT_DIR}/build"
+APP_PATH="${EXPORT_PATH}/${PROJECT_NAME}.app"
 README_PATH="${SCRIPT_DIR}/dmg_assets/README.md"
+CHANGELOG_PATH="${SCRIPT_DIR}/../CHANGELOG.md"
 BACKGROUND_IMAGE="${SCRIPT_DIR}/dmg_assets/dmg-background.png"
 VOLUME_ICON="${SCRIPT_DIR}/dmg_assets/dmg-icon.icns"
-EXPORT_OPTIONS_PLIST="${SCRIPT_DIR}/exportOptions.plist"
 DMG_DIR="${SCRIPT_DIR}/../dist"
 DMG_BASE_PATH="${DMG_DIR}/${PROJECT_NAME}.dmg"
-PROJECT_PATH="${SCRIPT_DIR}/${PROJECT_PATH}"
+if [[ "$PROJECT_PATH" != /* ]]; then
+    PROJECT_PATH="${SCRIPT_DIR}/${PROJECT_PATH}"
+fi
 PBXPROJ="${PROJECT_PATH}/project.pbxproj"
 GENERATE_SCRIPT="${SCRIPT_DIR}/../Scripts/generate_bundled_catalog.sh"
 APPCAST_PATH="${SCRIPT_DIR}/../appcast.xml"
@@ -77,7 +80,7 @@ import re, sys
 path, current, nxt = sys.argv[1], sys.argv[2], sys.argv[3]
 text = open(path, encoding="utf-8").read()
 pattern = re.compile(
-    rf'(CURRENT_PROJECT_VERSION = ){re.escape(current)}(;[^}}]*?PRODUCT_BUNDLE_IDENTIFIER = GINNOV\.AmigaROMExplorer;)',
+    rf'(CURRENT_PROJECT_VERSION = ){re.escape(current)}(;[^}}]*?PRODUCT_BUNDLE_IDENTIFIER = GINNOV\.AmigaROMExplorer(?:|\.QuickLook);)',
     re.S,
 )
 updated, count = pattern.subn(rf'\g<1>{nxt}\g<2>', text)
@@ -85,7 +88,7 @@ if count == 0:
     sys.exit("Error: Failed to update app target CURRENT_PROJECT_VERSION")
 open(path, "w", encoding="utf-8").write(updated)
 PY
-    echo "Bumped app target CURRENT_PROJECT_VERSION: ${current} -> ${next}"
+    echo "Bumped CURRENT_PROJECT_VERSION: ${current} -> ${next}"
 }
 
 find_sparkle_bin_dir() {
@@ -125,7 +128,7 @@ find_sparkle_bin_dir() {
     return 1
 }
 
-for file in "$PROJECT_PATH" "$README_PATH" "$BACKGROUND_IMAGE" "$VOLUME_ICON" "$EXPORT_OPTIONS_PLIST" "${SCRIPT_DIR}/gendmg.sh" "$GENERATE_SCRIPT" "$PBXPROJ"; do
+for file in "$PROJECT_PATH" "$README_PATH" "$BACKGROUND_IMAGE" "$VOLUME_ICON" "${SCRIPT_DIR}/gendmg.sh" "$GENERATE_SCRIPT" "$PBXPROJ"; do
     if [ ! -e "$file" ]; then
         echo "Error: File not found at $file"
         exit 1
@@ -144,14 +147,12 @@ CURRENT_BUILD="$(read_build_number)"
 if [[ "$BUMP_BUILD" -eq 1 ]]; then
     bump_build_number "$CURRENT_BUILD"
 else
-    echo "Skipping build-number bump (current: ${CURRENT_BUILD})"
+    echo "Keeping CURRENT_PROJECT_VERSION: ${CURRENT_BUILD}"
 fi
 
 if [[ "$REGENERATE_CATALOG" -eq 1 ]]; then
     echo "Regenerating bundled catalog..."
     bash "$GENERATE_SCRIPT"
-else
-    echo "Skipping catalog regeneration (pass --regenerate-catalog to refresh bundled research profiles)."
 fi
 
 echo "Cleaning build directory..."
@@ -188,6 +189,23 @@ if [ ! -d "$APP_PATH" ]; then
     exit 1
 fi
 
+APP_ARCHS="$(lipo -archs "$APP_PATH/Contents/MacOS/$PROJECT_NAME")"
+if [[ "$APP_ARCHS" != *arm64* || "$APP_ARCHS" != *x86_64* ]]; then
+    echo "Error: Expected universal app binary, got '$APP_ARCHS'"
+    exit 1
+fi
+
+QL_BIN="$APP_PATH/Contents/PlugIns/AmigaROMExplorerQL.appex/Contents/MacOS/AmigaROMExplorerQL"
+if [ ! -f "$QL_BIN" ]; then
+    echo "Error: Embedded Quick Look extension not found at $QL_BIN"
+    exit 1
+fi
+QL_ARCHS="$(lipo -archs "$QL_BIN")"
+if [[ "$QL_ARCHS" != *arm64* || "$QL_ARCHS" != *x86_64* ]]; then
+    echo "Error: Expected universal Quick Look extension binary, got '$QL_ARCHS'"
+    exit 1
+fi
+
 INFO_PLIST_PATH="${APP_PATH}/Contents/Info.plist"
 APP_PUB=$(/usr/libexec/PlistBuddy -c "Print :SUPublicEDKey" "$INFO_PLIST_PATH" 2>/dev/null || true)
 if [[ -z "$APP_PUB" ]]; then
@@ -213,7 +231,7 @@ if [[ -n "$SPARKLE_KEY_CONTENTS" ]]; then
 import CryptoKit
 import Foundation
 guard let encoded = ProcessInfo.processInfo.environment["SPARKLE_KEY_CONTENTS"],
-      let data = Data(base64Encoded: encoded) else { exit(2) }
+      let data = Data(base64Encoded: encoded.trimmingCharacters(in: .whitespacesAndNewlines)) else { exit(2) }
 let seed: Data
 switch data.count {
 case 32: seed = data
@@ -230,23 +248,32 @@ SWIFT
     fi
 fi
 
-echo "Creating DMG..."
-bash "${SCRIPT_DIR}/gendmg.sh" \
-    --readme "$README_PATH" \
-    --app "$APP_PATH" \
-    --dmg "$DMG_BASE_PATH" \
-    --background "$BACKGROUND_IMAGE" \
+GENDMG_ARGS=(
+    --readme "$README_PATH"
+    --app "$APP_PATH"
+    --dmg "$DMG_BASE_PATH"
+    --background "$BACKGROUND_IMAGE"
     --volicon "$VOLUME_ICON"
+)
+
+echo "Creating DMG..."
+bash "${SCRIPT_DIR}/gendmg.sh" "${GENDMG_ARGS[@]}"
 
 VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$INFO_PLIST_PATH")
 BUILD_NUMBER=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$INFO_PLIST_PATH")
 DMG_NAME="${PROJECT_NAME}-${VERSION}_${BUILD_NUMBER}.dmg"
 DMG_FINAL_PATH="${DMG_DIR}/${DMG_NAME}"
+ZIP_NAME="${PROJECT_NAME}-${VERSION}_${BUILD_NUMBER}.zip"
+ZIP_PATH="${DMG_DIR}/${ZIP_NAME}"
 
 if [ ! -f "$DMG_FINAL_PATH" ]; then
     echo "Error: DMG not found at $DMG_FINAL_PATH"
     exit 1
 fi
+
+echo "Creating ZIP for Sparkle..."
+rm -f "$ZIP_PATH"
+/usr/bin/ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "$ZIP_PATH"
 
 SPARKLE_BIN_DIR=$(find_sparkle_bin_dir || true)
 if [[ -z "$SPARKLE_BIN_DIR" ]]; then
@@ -272,18 +299,18 @@ if [[ -z "$SPARKLE_KEY_CONTENTS" ]]; then
 fi
 
 if [[ -n "$SPARKLE_KEY_CONTENTS" ]]; then
-    RAW_SIG_OUT=$(printf '%s' "$SPARKLE_KEY_CONTENTS" | "$SIGN_UPDATE_TOOL" --ed-key-file - "$DMG_FINAL_PATH")
+    RAW_SIG_OUT=$(printf '%s' "$SPARKLE_KEY_CONTENTS" | "$SIGN_UPDATE_TOOL" --ed-key-file - "$ZIP_PATH")
 else
-    RAW_SIG_OUT=$("$SIGN_UPDATE_TOOL" "$DMG_FINAL_PATH")
+    RAW_SIG_OUT=$("$SIGN_UPDATE_TOOL" "$ZIP_PATH")
 fi
 
 SIGNATURE=$(sed -n 's/.*sparkle:edSignature="\([^"]*\)".*/\1/p' <<< "$RAW_SIG_OUT")
-DMG_SIZE=$(sed -n 's/.*length="\([^"]*\)".*/\1/p' <<< "$RAW_SIG_OUT")
+ZIP_SIZE=$(sed -n 's/.*length="\([^"]*\)".*/\1/p' <<< "$RAW_SIG_OUT")
 SIGNATURE="${SIGNATURE:-$RAW_SIG_OUT}"
-DMG_SIZE="${DMG_SIZE:-$(stat -f %z "$DMG_FINAL_PATH")}"
+ZIP_SIZE="${ZIP_SIZE:-$(stat -f %z "$ZIP_PATH")}"
 
 if [[ -z "$SIGNATURE" ]]; then
-    echo "Error: Failed to compute Sparkle EdDSA signature for $DMG_FINAL_PATH"
+    echo "Error: Failed to compute Sparkle EdDSA signature for $ZIP_PATH"
     exit 1
 fi
 
@@ -301,13 +328,13 @@ Amiga ROM Explorer ${VERSION} (build ${BUILD_NUMBER})
 ]]></description>
             <sparkle:releaseNotesLink>https://github.com/GINNOV/AmigaROMExplorer/releases</sparkle:releaseNotesLink>
             <pubDate>${PUB_DATE}</pubDate>
-            <enclosure url="https://github.com/GINNOV/AmigaROMExplorer/releases/download/v${VERSION}.${BUILD_NUMBER}/${DMG_NAME}" sparkle:version="${BUILD_NUMBER}" sparkle:shortVersionString="${VERSION}" sparkle:edSignature="${SIGNATURE}" length="${DMG_SIZE}" type="application/octet-stream" />
+            <enclosure url="https://github.com/GINNOV/AmigaROMExplorer/releases/download/v${VERSION}.${BUILD_NUMBER}/${ZIP_NAME}" sparkle:version="${BUILD_NUMBER}" sparkle:shortVersionString="${VERSION}" sparkle:edSignature="${SIGNATURE}" length="${ZIP_SIZE}" type="application/octet-stream" />
         </item>
     </channel>
 </rss>
 EOF
 
 echo "DMG created at: $DMG_FINAL_PATH"
+echo "ZIP created at: $ZIP_PATH"
 echo "Appcast updated at: $APPCAST_PATH"
 echo "Build and packaging complete."
-echo "Remember to commit project.pbxproj and appcast.xml, push, and upload ${DMG_NAME} to GitHub Releases (tag v${VERSION}.${BUILD_NUMBER})."

@@ -12,9 +12,18 @@ struct SidebarView: View {
                     title: "All ROMs",
                     symbol: "square.grid.2x2",
                     count: viewModel.catalog.items.count,
-                    isSelected: viewModel.selectedCategory == nil && viewModel.selectedHardwareModel == nil
+                    isSelected: !viewModel.showHardwareReadiness && viewModel.selectedCategory == nil && viewModel.selectedHardwareModel == nil
                 ) {
                     viewModel.selectAllROMs()
+                }
+
+                sidebarRow(
+                    title: "Hardware Readiness",
+                    symbol: "checkmark.shield",
+                    count: HardwareModel.catalog.count,
+                    isSelected: viewModel.showHardwareReadiness
+                ) {
+                    viewModel.selectHardwareReadiness()
                 }
             } header: {
                 header
@@ -72,8 +81,15 @@ struct SidebarView: View {
                         Text("Research in progress…")
                             .font(.caption)
                             .foregroundStyle(AmigaTheme.accentOrange)
+                        Spacer()
+                        Button("Cancel") {
+                            research.cancelAllResearch()
+                        }
+                        .buttonStyle(.borderless)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
                     }
-                    .accessibilityElement(children: .combine)
+                    .accessibilityElement(children: .contain)
                     .accessibilityIdentifier(UITestingSupport.AccessibilityID.Research.researchInProgress)
                 }
 

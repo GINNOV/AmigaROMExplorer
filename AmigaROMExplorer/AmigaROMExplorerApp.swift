@@ -1,4 +1,6 @@
+import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 @main
 struct AmigaROMExplorerApp: App {
@@ -30,7 +32,20 @@ struct AmigaROMExplorerApp: App {
 
             UpdaterCommands(updaterController: updaterController)
 
-            CommandGroup(replacing: .newItem) {}
+            CommandGroup(replacing: .newItem) {
+                Button("Identify ROM File…") {
+                    openIdentifyPanel()
+                }
+                .keyboardShortcut("i", modifiers: .command)
+
+                Button("Compare ROMs…") {
+                    viewModel.openCompare(with: viewModel.selectedItem)
+                }
+
+                Button("Export for Emulator…") {
+                    viewModel.showEmulatorExporter = true
+                }
+            }
 
             CommandGroup(replacing: .appSettings) {
                 Button("Settings…") {
@@ -67,6 +82,23 @@ struct AmigaROMExplorerApp: App {
             OnboardingWizardView()
         } else {
             ContentView()
+        }
+    }
+
+    private func openIdentifyPanel() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = true
+        panel.allowedContentTypes = [
+            UTType(filenameExtension: "rom") ?? .data,
+            UTType(filenameExtension: "bin") ?? .data,
+            UTType(filenameExtension: "adf") ?? .data,
+            .zip
+        ]
+        panel.begin { response in
+            guard response == .OK, !panel.urls.isEmpty else { return }
+            viewModel.openIdentifier(with: panel.urls)
         }
     }
 

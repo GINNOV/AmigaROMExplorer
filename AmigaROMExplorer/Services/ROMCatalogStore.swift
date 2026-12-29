@@ -9,13 +9,15 @@ final class ROMCatalogStore {
     private(set) var installedCount = 0
     private(set) var isLoading = false
     private(set) var lastError: String?
-    private(set) var localFirmwareDirectory: URL?
+    private(set) var localFirmwareDirectories: [URL] = []
+    var localFirmwareDirectory: URL? { localFirmwareDirectories.first }
     private(set) var localScanReport: LocalROMScanReport?
     private(set) var catalogSource: CatalogSource = .bundled
 
     private let manifestLoader: @Sendable () throws -> [ManifestEntry]
     private let checksumLoader: @Sendable () -> ROMChecksumIndex
     private var reloadTask: Task<Void, Never>?
+    private var reloadGeneration = UUID()
 
     enum CatalogSource: String {
         case bundled
@@ -27,24 +29,46 @@ final class ROMCatalogStore {
         manifestLoader: (@Sendable () throws -> [ManifestEntry])? = nil,
         checksumLoader: (@Sendable () -> ROMChecksumIndex)? = nil
     ) {
-        self.localFirmwareDirectory = localFirmwareDirectory
+        self.localFirmwareDirectories = localFirmwareDirectory.map { [$0] } ?? []
+        self.manifestLoader = manifestLoader ?? { try BundledCatalogLoader.loadManifest() }
+        self.checksumLoader = checksumLoader ?? { ROMChecksumIndex.loadBundled() }
+    }
+
+    init(
+        localFirmwareDirectories: [URL],
+        manifestLoader: (@Sendable () throws -> [ManifestEntry])? = nil,
+        checksumLoader: (@Sendable () -> ROMChecksumIndex)? = nil
+    ) {
+        self.localFirmwareDirectories = localFirmwareDirectories
         self.manifestLoader = manifestLoader ?? { try BundledCatalogLoader.loadManifest() }
         self.checksumLoader = checksumLoader ?? { ROMChecksumIndex.loadBundled() }
     }
 
     func reload() {
         reloadTask?.cancel()
-        reloadTask = Task {
-            await reloadAsync()
+        isLoading = true
+        lastError = nil
+        let generation = UUID()
+        reloadGeneration = generation
+        reloadTask = Task { [weak self] in
+            guard let self else { return }
+            await self.performReload(generation: generation)
         }
     }
 
     func reloadAsync() async {
         reloadTask?.cancel()
+        reloadTask = nil
+        let generation = UUID()
+        reloadGeneration = generation
+        await performReload(generation: generation)
+    }
+
+    private func performReload(generation: UUID) async {
         isLoading = true
         lastError = nil
 
-        let localRoot = localFirmwareDirectory
+        let localRoots = localFirmwareDirectories
         let manifestLoader = self.manifestLoader
         let checksumLoader = self.checksumLoader
 
@@ -54,7 +78,7 @@ final class ROMCatalogStore {
                 if Task.isCancelled { return .failure(CancellationError()) }
                 let buildResult = Self.buildCatalogOffMain(
                     entries: entries,
-                    localRoot: localRoot,
+                    localRoots: localRoots,
                     checksumLoader: checksumLoader
                 )
                 return .success(buildResult)
@@ -69,14 +93,14 @@ final class ROMCatalogStore {
             resultTask.cancel()
         }
 
-        guard !Task.isCancelled else { return }
+        guard reloadGeneration == generation else { return }
 
         switch outcome {
         case .success(let buildResult):
-            apply(buildResult: buildResult, localRoot: localRoot)
+            apply(buildResult: buildResult, localRoots: localRoots)
             isLoading = false
         case .failure(is CancellationError):
-            break
+            isLoading = false
         case .failure(let error):
             lastError = error.localizedDescription
             items = []
@@ -89,12 +113,17 @@ final class ROMCatalogStore {
     }
 
     func updateLocalDirectory(_ url: URL?) {
-        localFirmwareDirectory = url
+        localFirmwareDirectories = url.map { [$0] } ?? []
+        reload()
+    }
+
+    func updateLocalDirectories(_ urls: [URL]) {
+        localFirmwareDirectories = urls
         reload()
     }
 
     func clearLocalDirectory() {
-        localFirmwareDirectory = nil
+        localFirmwareDirectories = []
         reload()
     }
 
@@ -112,7 +141,7 @@ final class ROMCatalogStore {
         items.first { $0.id == id }
     }
 
-    private func apply(buildResult: CatalogBuildResult, localRoot: URL?) {
+    private func apply(buildResult: CatalogBuildResult, localRoots: [URL]) {
         let sorted = buildResult.items.sorted {
             $0.displayTitle.localizedStandardCompare($1.displayTitle) == .orderedAscending
         }
@@ -132,7 +161,7 @@ final class ROMCatalogStore {
         }
 
         localScanReport = buildResult.scanReport
-        catalogSource = localRoot == nil ? .bundled : .bundledWithLocalFiles
+        catalogSource = localRoots.isEmpty ? .bundled : .bundledWithLocalFiles
     }
 
     private struct CatalogBuildResult: Sendable {
@@ -162,41 +191,39 @@ final class ROMCatalogStore {
 
     nonisolated private static func buildCatalogOffMain(
         entries rawEntries: [ManifestEntry],
-        localRoot: URL?,
+        localRoots: [URL],
         checksumLoader: @Sendable () -> ROMChecksumIndex
     ) -> CatalogBuildResult {
         let entries = deduplicate(rawEntries)
 
-        guard let localRoot else {
+        guard !localRoots.isEmpty else {
             return CatalogBuildResult(
                 items: entries.map { makeCatalogItem($0, fileInfo: nil) },
                 scanReport: nil
             )
         }
 
-        let scanBundle = LocalROMScanner.scan(root: localRoot)
+        let scanBundle = LocalROMScanner.scan(roots: localRoots)
         let checksums = checksumLoader()
         var matchedURLs: Set<URL> = []
 
         let items = entries.map { entry -> ROMCatalogItem in
-            let matchedURL = LocalROMMatcher.match(
+            let matchedFile = LocalROMMatcher.matchFile(
                 entry: entry,
-                localRoot: localRoot,
+                localRoots: localRoots,
                 index: scanBundle.index,
                 checksums: checksums
             )
-            if let matchedURL {
-                matchedURLs.insert(matchedURL.standardizedFileURL)
+            if let matchedFile {
+                matchedURLs.insert(matchedFile.url.standardizedFileURL)
             }
-            let fileInfo = matchedURL.flatMap { url -> ROMFileInfo? in
-                let standardized = url.standardizedFileURL
-                let scanned = scanBundle.index.byURL[standardized] ?? LocalROMIndex.inspect(standardized)
-                guard let scanned else { return nil }
-                return ROMFileInfo(
+            let fileInfo = matchedFile.map { scanned in
+                ROMFileInfo(
                     absolutePath: scanned.url.path,
                     byteCount: scanned.byteCount,
                     md5: scanned.md5,
-                    modifiedAt: scanned.modifiedAt
+                    modifiedAt: scanned.modifiedAt,
+                    archiveEntryName: scanned.archiveEntryName
                 )
             }
             return makeCatalogItem(entry, fileInfo: fileInfo)

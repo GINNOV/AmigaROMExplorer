@@ -1,4 +1,6 @@
+import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct LocalROMScanSummaryView: View {
     let report: LocalROMScanReport
@@ -6,10 +8,20 @@ struct LocalROMScanSummaryView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(report.summaryLine)
-                .font(.subheadline)
-                .foregroundStyle(AmigaTheme.accentOrange)
-                .fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Text(report.summaryLine)
+                    .font(.subheadline)
+                    .foregroundStyle(AmigaTheme.accentOrange)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer()
+                Menu("Export Report", systemImage: "square.and.arrow.up") {
+                    Button("Markdown (.md)") { export(content: report.exportMarkdown(), ext: "md") }
+                    Button("CSV (.csv)") { export(content: report.exportCSV(), ext: "csv") }
+                    Button("JSON (.json)") { export(content: report.exportJSON(), ext: "json") }
+                }
+                .menuStyle(.borderlessButton)
+                .font(.caption)
+            }
 
             if showMatchedCount {
                 Text("\(report.matchedCatalogEntries) catalog \(report.matchedCatalogEntries == 1 ? "entry" : "entries") linked to files on disk")
@@ -132,5 +144,15 @@ struct LocalROMScanSummaryView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(10)
         .background(AmigaTheme.cardFill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+
+    private func export(content: String, ext: String) {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "amiga-rom-scan-audit.\(ext)"
+        panel.allowedContentTypes = [UTType(filenameExtension: ext) ?? .plainText]
+        panel.begin { response in
+            guard response == .OK, let url = panel.url else { return }
+            try? content.write(to: url, atomically: true, encoding: .utf8)
+        }
     }
 }

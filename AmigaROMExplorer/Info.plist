@@ -38,5 +38,25 @@
 	<integer>86400</integer>
 	<key>SUPublicEDKey</key>
 	<string>7/gJsLw/VpKZOw9US3FRxwT24JNPdgwxd1ioEcisj+g=</string>
+	<key>UTImportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>Amiga ROM Image</string>
+			<key>UTTypeIdentifier</key>
+			<string>com.ginnov.amiga-rom</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>rom</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
 </dict>
 </plist>

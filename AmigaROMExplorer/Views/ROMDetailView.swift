@@ -1,7 +1,10 @@
+import AppKit
 import SwiftUI
 
 struct ROMDetailView: View {
     @Environment(ExplorerViewModel.self) private var viewModel
+    @State private var binaryInspection: ROMBinaryInspection?
+    @State private var showAllResidents = false
 
     private var research: ROMResearchService { viewModel.research }
 
@@ -49,8 +52,14 @@ struct ROMDetailView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     ROMHeroHeader(item: item, state: state)
 
+                    actionBar(for: item)
+
                     if !item.isOnDisk && viewModel.isReferenceOnlyMode {
                         referenceModeBanner
+                    }
+
+                    if let binaryInspection {
+                        binaryInspectionPanel(binaryInspection)
                     }
 
                     switch state {
@@ -80,7 +89,127 @@ struct ROMDetailView: View {
         }
         .task(id: item.id) {
             research.requestResearch(for: item)
+            await loadBinaryInspection(for: item)
         }
+    }
+
+    private func actionBar(for item: ROMCatalogItem) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 10) {
+                if let info = item.fileInfo {
+                    Button("Reveal in Finder", systemImage: "folder") {
+                        NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: info.absolutePath)])
+                    }
+                    .buttonStyle(.bordered)
+                }
+
+                Button("Compare…", systemImage: "arrow.left.arrow.right") {
+                    viewModel.openCompare(with: item)
+                }
+                .buttonStyle(.bordered)
+
+                if viewModel.enableSubAgents {
+                    Button("Re-research with Ollama", systemImage: "sparkles") {
+                        viewModel.persistSettings()
+                        research.requestResearch(for: item, forceRefresh: true)
+                    }
+                    .buttonStyle(.bordered)
+                }
+
+                Button("Reset Profile", systemImage: "arrow.counterclockwise") {
+                    research.resetResearch(for: item)
+                }
+                .buttonStyle(.bordered)
+            }
+        }
+    }
+
+    private func binaryInspectionPanel(_ info: ROMBinaryInspection) -> some View {
+        GlassCard {
+            VStack(alignment: .leading, spacing: 10) {
+                Label("Binary Inspection", systemImage: "waveform.badge.magnifyingglass")
+                    .font(.headline)
+                    .foregroundStyle(AmigaTheme.accentOrange)
+
+                LabeledContent("Encoding") { Text(info.encoding.label) }
+                if let header = info.header {
+                    LabeledContent("ROM Header") { Text("\(header.versionString) · \(header.romSizeLabel)") }
+                    LabeledContent("Exec Version") { Text("v\(header.execVersion).\(header.execRevision)") }
+                }
+                if let checksum = info.checksum {
+                    LabeledContent("Amiga Checksum") {
+                        HStack(spacing: 6) {
+                            Image(systemName: checksum.isValid ? "checkmark.circle.fill" : "xmark.octagon.fill")
+                                .foregroundStyle(checksum.isValid ? .green : .red)
+                            Text(checksum.isValid ? "Valid ($\(checksum.storedHex))" : "Invalid ($\(checksum.storedHex))")
+                                .font(.caption.monospaced())
+                        }
+                    }
+                }
+                hashCopyRow("MD5", value: info.md5)
+                hashCopyRow("SHA-1", value: info.sha1)
+                hashCopyRow("CRC32", value: info.crc32)
+
+                if !info.residents.isEmpty {
+                    DisclosureGroup("Resident Modules (\(info.residents.count))", isExpanded: $showAllResidents) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            ForEach(info.residents) { mod in
+                                HStack(spacing: 8) {
+                                    Text(mod.addressHex)
+                                        .font(.caption2.monospaced())
+                                        .foregroundStyle(.secondary)
+                                        .frame(width: 64, alignment: .leading)
+                                    Text(mod.name)
+                                        .font(.caption.weight(.medium).monospaced())
+                                    Text("v\(mod.version)")
+                                        .font(.caption2.monospaced())
+                                        .foregroundStyle(AmigaTheme.accentCyan)
+                                    Spacer()
+                                    Text(mod.type.label)
+                                        .font(.caption2)
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+                        .padding(.top, 6)
+                    }
+                    .font(.subheadline.weight(.semibold))
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func hashCopyRow(_ label: String, value: String) -> some View {
+        LabeledContent(label) {
+            HStack(spacing: 6) {
+                Text(value)
+                    .font(.caption.monospaced())
+                    .textSelection(.enabled)
+                Button("Copy \(label)", systemImage: "doc.on.doc") {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(value, forType: .string)
+                }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+            }
+        }
+    }
+
+    private func loadBinaryInspection(for item: ROMCatalogItem) async {
+        guard let info = item.fileInfo else {
+            binaryInspection = nil
+            return
+        }
+        showAllResidents = false
+        let inspection = await Task.detached(priority: .userInitiated) { () -> ROMBinaryInspection? in
+            guard let data = info.loadData() else { return nil }
+            let url = URL(fileURLWithPath: info.absolutePath)
+            let keyURL = url.deletingLastPathComponent().appendingPathComponent("rom.key")
+            let keyData = try? Data(contentsOf: keyURL)
+            return ROMBinaryInspector.inspect(data: data, fileName: info.archiveEntryName ?? url.lastPathComponent, romKeyData: keyData)
+        }.value
+        binaryInspection = inspection
     }
 
     @ViewBuilder
