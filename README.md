@@ -15,7 +15,7 @@ Because the app is not notarized with Apple, macOS may block the first launch �
 ## Documentation & Recipes
 
 - **[User Guide](docs/GUIDE.md)** — Complete walkthrough of inspection, Quick Look, ROM Workshop, custom Kickstart building, emulator export, and Ollama enrichment.
-- **[Practical Recipes](docs/RECIPES.md)** — 8 step-by-step guides (burning Kickstart 1.3 to 27C400, splitting A1200 `U6A`/`U6B` chips, decrypting Cloanto ROMs with `rom.key`, applying/creating `.ips`/`.bps` patches, building a 1 MB extended Kickstart, WHDLoad setup, and safe string editing).
+- **[Practical Recipes](docs/RECIPES.md)** — 9 step-by-step guides (including why to build a custom ROM, burning Kickstart 1.3 to 27C400, splitting A1200 `U6A`/`U6B` chips, decrypting Cloanto ROMs with `rom.key`, applying/creating `.ips`/`.bps` patches, building a 1 MB extended Kickstart, WHDLoad setup, safe string editing, and recoloring/altering the Kickstart 1.3 hand-and-disk boot screen).
 - **[Online Guide](https://ginnov.github.io/littlethings/amiga/amigaromexplorer_guide.html)** — Web version on `ginnov.github.io`.
 
 ## Want to build or tweak the code yourself?
