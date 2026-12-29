@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.2.1 (Build 13) — 2026-12-29
+
+- **Modal ROM Workshop Dialog:** Moved **ROM Workshop** out of the 3-column split-view detail pane into its own spacious modal sheet (`980×680` min / `1080×740` ideal) with `Done` (`Esc`), matching `Compare ROMs`, `Export for Emulator`, and `Settings`. Opening and closing the Workshop now preserves your active sidebar and detail navigation state.
+- **Hardware Readiness Navigation Fix:** Clicking any ROM in the list while viewing **Hardware Readiness** now immediately switches the detail pane to that ROM.
+
 ## 3.2 (Build 12) — 2026-12-29
 
 Adds an interactive Welcome Dashboard, modal tabbed Settings, a built-in headless stdio **MCP Server**, a more compact Ollama default, and real-world ROM folder scanner fixes:

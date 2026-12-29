@@ -14,9 +14,7 @@ struct ContentView: View {
             ROMListView()
                 .navigationSplitViewColumnWidth(min: 300, ideal: 360, max: 440)
         } detail: {
-            if viewModel.showROMWorkshop {
-                ROMWorkshopView()
-            } else if viewModel.showHardwareReadiness {
+            if viewModel.showHardwareReadiness {
                 MachineReadinessView()
             } else {
                 ROMDetailView()
@@ -40,6 +38,16 @@ struct ContentView: View {
         .sheet(isPresented: $viewModel.showEmulatorExporter) {
             EmulatorExportSheet()
                 .environment(viewModel)
+        }
+        .sheet(isPresented: $viewModel.showROMWorkshop) {
+            ROMWorkshopView()
+                .environment(viewModel)
+                .preferredColorScheme(.dark)
+        }
+        .onChange(of: viewModel.selectedItemID) { _, newID in
+            if newID != nil, viewModel.showHardwareReadiness {
+                viewModel.showHardwareReadiness = false
+            }
         }
         .task {
             if viewModel.catalog.items.isEmpty && !viewModel.catalog.isLoading {

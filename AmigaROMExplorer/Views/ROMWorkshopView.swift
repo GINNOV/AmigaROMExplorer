@@ -13,6 +13,7 @@ enum WorkshopTab: String, CaseIterable, Identifiable {
 
 struct ROMWorkshopView: View {
     @Environment(ExplorerViewModel.self) private var viewModel
+    @Environment(\.dismiss) private var dismiss
 
     @State private var selectedTab: WorkshopTab = .eprom
     @State private var sourceName: String = ""
@@ -52,44 +53,47 @@ struct ROMWorkshopView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            topHeader
-            Divider()
+        ZStack {
+            AmigaBackground()
 
-            if workingData == nil && selectedTab != .builder && selectedTab != .bootScreen {
-                emptyState
-            } else {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 18) {
-                        if let statusMessage {
-                            statusBanner(statusMessage, isError: isErrorStatus)
-                        }
+            VStack(spacing: 0) {
+                topHeader
+                Divider()
 
-                        switch selectedTab {
-                        case .eprom: epromTab
-                        case .patchHex: patchHexTab
-                        case .bootScreen:
-                            BootScreenEditorView(
-                                workingData: workingData,
-                                originalData: originalData,
-                                sourceName: sourceName,
-                                autoRepairChecksum: autoRepairChecksum,
-                                onLoadROM: { loadROMFromPanel() },
-                                onCommitROM: { nextData, message, coalesceUndo in
-                                    commitBootScreenROM(nextData, message: message, coalesceUndo: coalesceUndo)
-                                },
-                                onExportIPS: { exportIPSPatch() },
-                                onError: { msg in showStatus(msg, isError: true) }
-                            )
-                        case .builder: builderTab
+                if workingData == nil && selectedTab != .builder && selectedTab != .bootScreen {
+                    emptyState
+                } else {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 18) {
+                            if let statusMessage {
+                                statusBanner(statusMessage, isError: isErrorStatus)
+                            }
+
+                            switch selectedTab {
+                            case .eprom: epromTab
+                            case .patchHex: patchHexTab
+                            case .bootScreen:
+                                BootScreenEditorView(
+                                    workingData: workingData,
+                                    originalData: originalData,
+                                    sourceName: sourceName,
+                                    autoRepairChecksum: autoRepairChecksum,
+                                    onLoadROM: { loadROMFromPanel() },
+                                    onCommitROM: { nextData, message, coalesceUndo in
+                                        commitBootScreenROM(nextData, message: message, coalesceUndo: coalesceUndo)
+                                    },
+                                    onExportIPS: { exportIPSPatch() },
+                                    onError: { msg in showStatus(msg, isError: true) }
+                                )
+                            case .builder: builderTab
+                            }
                         }
+                        .padding(20)
                     }
-                    .padding(20)
                 }
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(AmigaTheme.backgroundBottom.opacity(0.2))
+        .frame(minWidth: 980, idealWidth: 1080, minHeight: 680, idealHeight: 740)
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
             handleDrop(providers: providers)
         }
@@ -136,6 +140,9 @@ struct ROMWorkshopView: View {
                     .background((checksum.isValid ? Color.green : Color.orange).opacity(0.2), in: Capsule())
                     .foregroundStyle(checksum.isValid ? .green : .orange)
                 }
+
+                Button("Done") { dismiss() }
+                    .keyboardShortcut(.cancelAction)
             }
 
             HStack(spacing: 10) {

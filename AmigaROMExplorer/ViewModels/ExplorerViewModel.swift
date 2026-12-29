@@ -261,7 +261,6 @@ final class ExplorerViewModel {
     }
 
     func openWorkshop(for item: ROMCatalogItem? = nil, tab: WorkshopTab? = nil) {
-        showHardwareReadiness = false
         showROMWorkshop = true
         workshopInitialTab = tab
         if let item, let info = item.fileInfo {
