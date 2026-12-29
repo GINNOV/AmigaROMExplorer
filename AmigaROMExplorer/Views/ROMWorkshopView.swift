@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 enum WorkshopTab: String, CaseIterable, Identifiable {
     case eprom = "EPROM Prep"
     case patchHex = "Patch & Hex"
+    case bootScreen = "Boot Screen"
     case builder = "Module Builder"
 
     var id: String { rawValue }
@@ -19,6 +20,7 @@ struct ROMWorkshopView: View {
     @State private var workingData: Data?
     @State private var undoStack: [Data] = []
     @State private var redoStack: [Data] = []
+    @State private var lastEditWasCoalesced = false
     @State private var statusMessage: String?
     @State private var isErrorStatus = false
 
@@ -66,6 +68,19 @@ struct ROMWorkshopView: View {
                         switch selectedTab {
                         case .eprom: epromTab
                         case .patchHex: patchHexTab
+                        case .bootScreen:
+                            BootScreenEditorView(
+                                workingData: workingData,
+                                originalData: originalData,
+                                sourceName: sourceName,
+                                autoRepairChecksum: autoRepairChecksum,
+                                onLoadROM: { loadROMFromPanel() },
+                                onCommitROM: { nextData, message, coalesceUndo in
+                                    commitBootScreenROM(nextData, message: message, coalesceUndo: coalesceUndo)
+                                },
+                                onExportIPS: { exportIPSPatch() },
+                                onError: { msg in showStatus(msg, isError: true) }
+                            )
                         case .builder: builderTab
                         }
                     }
@@ -124,7 +139,7 @@ struct ROMWorkshopView: View {
                     }
                 }
                 .pickerStyle(.segmented)
-                .frame(maxWidth: 360)
+                .frame(maxWidth: 480)
 
                 Spacer()
 
@@ -665,6 +680,7 @@ struct ROMWorkshopView: View {
             let updated = try transform(current)
             undoStack.append(current)
             redoStack.removeAll()
+            lastEditWasCoalesced = false
             workingData = updated
             showStatus(successMessage)
         } catch {
@@ -672,9 +688,25 @@ struct ROMWorkshopView: View {
         }
     }
 
+    private func commitBootScreenROM(_ newData: Data, message: String, coalesceUndo: Bool) {
+        guard let current = workingData else { return }
+        if newData == current {
+            showStatus(message)
+            return
+        }
+        if !(coalesceUndo && lastEditWasCoalesced) {
+            undoStack.append(current)
+        }
+        lastEditWasCoalesced = coalesceUndo
+        redoStack.removeAll()
+        workingData = newData
+        showStatus(message)
+    }
+
     private func undo() {
         guard let previous = undoStack.popLast(), let current = workingData else { return }
         redoStack.append(current)
+        lastEditWasCoalesced = false
         workingData = previous
         showStatus("Undid last edit.")
     }
@@ -682,6 +714,7 @@ struct ROMWorkshopView: View {
     private func redo() {
         guard let next = redoStack.popLast(), let current = workingData else { return }
         undoStack.append(current)
+        lastEditWasCoalesced = false
         workingData = next
         showStatus("Redid edit.")
     }
@@ -691,6 +724,7 @@ struct ROMWorkshopView: View {
         if let current = workingData {
             undoStack.append(current)
         }
+        lastEditWasCoalesced = false
         workingData = originalData
         removedResidentOffsets.removeAll()
         showStatus("Reset working buffer to original ROM.")

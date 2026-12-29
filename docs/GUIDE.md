@@ -58,7 +58,14 @@ Every edit in the **ROM Workshop** happens non-destructively in memory with full
 - **Bounded String Editor:** Searches printable ASCII strings inside the ROM and lets you edit them **strictly in-place** with a live byte-length counter so pointers are never shifted.
 - **Hex Patcher:** Write hex bytes at any offset (`0x...` or `$...`) with a live **Diff vs Original** panel showing exact changed byte ranges.
 
-### Tab 3 — Module Builder (Native macOS Remus-style)
+### Tab 3 — Boot Screen (Kickstart 1.3 Visual Editor)
+- Works on standard **Kickstart 1.3 (`r34.005`) 256 KB** ROMs and **doubled 512 KB** (`27C400`) copies — automatically mirroring edits across both halves and repairing native Amiga checksums.
+- **Live 320×200 Preview:** Renders the hand-and-disk `strap` vector/flood-fill stream and 1-bit text bitmaps accurately with toggles for **Nodes**, **Text Layer**, and **4:3 CRT** aspect ratio.
+- **4-Color 12-bit `$0RGB` Palette:** Edit colors visually with native color pickers or `R`/`G`/`B` nibble steppers (`0`–`F`), or apply one-click presets (**Original**, **Midnight Dark**, **Amber CRT**, **Phosphor Green**, **Synthwave**, **WB 2.x Grey**).
+- **Interactive Vector & Flood-Fill Canvas:** Drag vertices/seeds in **Move** mode, add polyline strokes in **Draw Line** mode, or drop flood-fill seeds in **Flood Fill** mode while watching the live **412-byte Vector** and **310-byte Bitmap** budget gauges.
+- **SVG Round-Trip & IPS Sharing:** **Export SVG…** / **Import SVG…** directly (compatible with Inkscape and `AmigaBootLogo`), or click **Export .ips Patch…** to share your theme legally without redistributing ROM bytes.
+
+### Tab 4 — Module Builder (Native macOS Remus-style)
 - Choose a target layout: **256 KB (`$FC0000`)**, **512 KB (`$F80000`)**, or **1 MB Extended (`$E00000` + `$F80000`)**.
 - **Extract** any `$4AFC` Resident module from your base ROM, or **Strip / Restore** modules non-destructively.
 - **Add AmigaDOS Hunk Modules** (`.library`, `.device`, filesystems) — the built-in relocator parses `HUNK_HEADER`, `HUNK_CODE`, `HUNK_DATA`, `HUNK_BSS`, `HUNK_RELOC32`, and `HUNK_RELOC32SHORT` and relocates 32-bit addresses directly to the target ROM base address.

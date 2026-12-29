@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.1 (Build 11) — 2026-12-29
+
+Adds a visual **Kickstart 1.3 Boot Screen Palette & Vector Editor** directly inside **ROM Workshop**:
+
+- **Live 320×200 Software Renderer:** Pixel-accurate preview of the classic Kickstart 1.3 (`r34.005`) hand-and-disk screen (supporting both 256 KB ROMs and doubled 512 KB `27C400` images, automatically mirroring edits across both halves), with toggles for **Nodes**, **Text Layer**, and **4:3 CRT** aspect ratio.
+- **4-Color 12-bit `$0RGB` Palette Editor & Presets:** Native macOS color pickers, live `$0RGB` hex codes, `R`/`G`/`B` nibble steppers (`0`–`F`), coalesced Undo/Redo, and one-click presets (**Original**, **Midnight Dark**, **Amber CRT**, **Phosphor Green**, **Synthwave**, **WB 2.x Grey**).
+- **Interactive Vector & Flood-Fill Canvas:** Move vertices and flood-fill seeds by dragging, draw new polyline strokes (`FF <pen>`), place flood-fill seeds (`FE <pen>`), manage operations with live **Vector (`412 B`)** and **Bitmap (`310 B`)** byte budgets, and clear vectors/text or restore original artwork anytime.
+- **Pure-Swift SVG Export & Import + IPS Shortcut:** Round-trip vector artwork with Inkscape or `AmigaBootLogo` via native **Export SVG…** / **Import SVG…** (supports `<rect>`, `<line>`, `<polyline>`, `<polygon>`, `<path>`, `<circle>` flood-fill seeds, and `translate(...)`), and share themes legally via **Export .ips Patch…**.
+- **Tests & Docs:** Added `KickstartBootScreenEngineTests` (6 new unit tests) and updated **Recipe 9** and the User Guide for the zero-hex visual editor.
+
 ## 3.0 (Build 10) — 2026-12-29
 
 Adds a non-destructive native macOS **ROM Workshop & Custom Kickstart Builder** plus full practical documentation:
