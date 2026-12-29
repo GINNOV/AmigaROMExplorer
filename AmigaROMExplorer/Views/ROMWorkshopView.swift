@@ -56,7 +56,7 @@ struct ROMWorkshopView: View {
             topHeader
             Divider()
 
-            if workingData == nil && selectedTab != .builder {
+            if workingData == nil && selectedTab != .builder && selectedTab != .bootScreen {
                 emptyState
             } else {
                 ScrollView {
@@ -99,6 +99,12 @@ struct ROMWorkshopView: View {
         .onChange(of: viewModel.workshopInitialData) { _, newData in
             if let newData {
                 load(data: newData, name: viewModel.workshopInitialName ?? "rom.bin")
+            }
+        }
+        .onChange(of: viewModel.workshopInitialTab) { _, newTab in
+            if let newTab {
+                selectedTab = newTab
+                viewModel.workshopInitialTab = nil
             }
         }
     }
@@ -644,6 +650,10 @@ struct ROMWorkshopView: View {
     }
 
     private func loadInitialIfNeeded() {
+        if let tab = viewModel.workshopInitialTab {
+            selectedTab = tab
+            viewModel.workshopInitialTab = nil
+        }
         if let data = viewModel.workshopInitialData {
             load(data: data, name: viewModel.workshopInitialName ?? "rom.bin")
         } else if let url = viewModel.workshopInitialURL, let data = try? Data(contentsOf: url) {

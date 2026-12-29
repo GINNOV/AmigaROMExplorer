@@ -62,6 +62,7 @@ final class ExplorerViewModel {
     var workshopInitialURL: URL?
     var workshopInitialData: Data?
     var workshopInitialName: String?
+    var workshopInitialTab: WorkshopTab?
     var searchText = ""
 
     // Filters & sorting
@@ -99,6 +100,7 @@ final class ExplorerViewModel {
     var compareBaseItem: ROMCatalogItem?
     var showCompareSheet = false
     var showEmulatorExporter = false
+    var showSettingsSheet = false
 
     var isTestingOllama: Bool { ollamaStatus == .testing }
     var ollamaStatusMessage: String { ollamaStatus.message }
@@ -258,9 +260,10 @@ final class ExplorerViewModel {
         selectedItemID = nil
     }
 
-    func openWorkshop(for item: ROMCatalogItem? = nil) {
+    func openWorkshop(for item: ROMCatalogItem? = nil, tab: WorkshopTab? = nil) {
         showHardwareReadiness = false
         showROMWorkshop = true
+        workshopInitialTab = tab
         if let item, let info = item.fileInfo {
             workshopInitialData = info.loadData()
             workshopInitialName = info.archiveEntryName.map { ($0 as NSString).lastPathComponent } ?? URL(fileURLWithPath: info.absolutePath).lastPathComponent

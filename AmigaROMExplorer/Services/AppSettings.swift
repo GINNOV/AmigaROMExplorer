@@ -16,7 +16,7 @@ enum AppSettings {
     static let catalogModeKey = "catalogMode"
 
     static let defaultOllamaBaseURL = "http://127.0.0.1:11434"
-    static let defaultOllamaModel = "llama3.2"
+    static let defaultOllamaModel = "qwen2.5:1.5b"
 
     static let bundledManifestName = "manifest"
     static let bundledModernCatalogName = "modern_catalog"

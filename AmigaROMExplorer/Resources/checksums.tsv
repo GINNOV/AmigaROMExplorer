@@ -30,6 +30,7 @@ extended-rom/cdtv/v2-7/standard/cdtv-extended-rom-v2-7-1992-commodore-cdtv.rom	d
 kickstart/kickstart-v1-4-alpha-15-r36-015/common/beta/kickstart-v1-4-alpha-15-r36-015-1989-05-commodore-beta.rom	6623c0c273d00f84721fe6e1ca640688
 kickstart/kickstart-v1-4-alpha-18-r36-002/common/developer-kickit/kickstart-v1-4-alpha-18-r36-002-1989-12-commodore-developer-kickit.rom	119a48f195151e16b2c1b0b5acf1e75a
 kickstart/kickstart-v1-4-alpha-18-r36-002/common/good-developer/kickstart-v1-4-alpha-18-r36-002-1989-12-commodore-good-developer.rom	d2d28b1b35a48e484c6a04e096c2a6de
+kickstart/kickstart-v2-0-beta-5-r36-067/common/beta-bootable/kickstart-v2-0-beta-5-r36-067-1990-05-commodore-beta-bootable.adf	999987e64a09af8b5d354d3c038fb1b6
 kickstart/kickstart-v2-0-beta-5-r36-067/common/beta-kickit/kickstart-v2-0-beta-5-r36-067-1990-05-commodore-beta-kickit.rom	837c67721eadef7764f743c728d79973
 kickstart/kickstart-v2-0-beta-5-r36-067/common/beta/kickstart-v2-0-beta-5-r36-067-1990-05-commodore-beta.rom	890cae22ba870d1a10ccf138ba32c3fa
 kickstart/v0-7-r27-003/a1000/ntsc-beta/kickstart-v0-7-r27-003-1985-07-commodore-a1000-ntsc-beta.rom	36280577e3d019b2c86e9756173b8bed
@@ -79,6 +80,7 @@ kickstart/v2-05-r37-210/common/developer-kickit/kickstart-v2-05-r37-210-1991-11-
 kickstart/v2-05-r37-210/common/developer/kickstart-v2-05-r37-210-1991-11-commodore-developer.rom	8d72368dc1208e3687b35d662f2ea633
 kickstart/v2-05-r37-210/common/hack-developer-kickit/kickstart-v2-05-r37-210-1991-11-commodore-h-developer-kickit.rom	d18bd9e3874ca62a99eb0df3eebe4f1d
 kickstart/v2-05-r37-210/common/hack-developer/kickstart-v2-05-r37-210-1991-11-commodore-h-developer.rom	0c80392e93667f308c043c841291f64c
+kickstart/v2-05-r37-210/common/hack-flt-developer-bootable/kickstart-v2-05-r37-210-1991-11-commodore-h-flt-developer-bootable.adf	267973037e932a78d3a928c61e2dc029
 kickstart/v2-05-r37-299/a600/good/kickstart-v2-05-r37-299-1991-11-commodore-a600-good.rom	72ffce8541f100885da4b68a3bcf10f7
 kickstart/v2-05-r37-300/a600hd/good/kickstart-v2-05-r37-300-1991-11-commodore-a600hd-good.rom	fa4acc75b49e880679fe02716af24d71
 kickstart/v2-05-r37-350/a600hd/good/kickstart-v2-05-r37-350-1992-04-commodore-a600hd-good.rom	465646c9b6729f77eea5314d1f057951

@@ -206,7 +206,7 @@ enum LocalROMScanner {
         guard let enumerator = manager.enumerator(
             at: root,
             includingPropertiesForKeys: [.isRegularFileKey, .isDirectoryKey, .fileSizeKey, .contentModificationDateKey],
-            options: [.skipsHiddenFiles, .skipsPackageDescendants]
+            options: [.skipsHiddenFiles]
         ) else {
             return LocalROMScanBundle(index: .empty, skippedArchives: [])
         }
@@ -272,6 +272,7 @@ enum LocalROMScanAnalyzer {
     static func makeReport(
         scanBundle: LocalROMScanBundle,
         matchedURLs: Set<URL>,
+        matchedMD5s: Set<String> = [],
         entries: [ManifestEntry],
         checksums: ROMChecksumIndex,
         matchedCatalogEntries: Int
@@ -281,7 +282,9 @@ enum LocalROMScanAnalyzer {
         var mismatches: [ChecksumMismatchSummary] = []
 
         for file in scanBundle.index.files {
-            guard !normalizedMatched.contains(file.url.standardizedFileURL) else { continue }
+            if normalizedMatched.contains(file.url.standardizedFileURL) || (!file.md5.isEmpty && matchedMD5s.contains(file.md5)) {
+                continue
+            }
 
             let displayName: String
             if let entryName = file.archiveEntryName {

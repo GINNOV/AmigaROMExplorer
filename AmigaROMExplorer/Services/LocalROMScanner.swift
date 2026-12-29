@@ -36,7 +36,11 @@ struct LocalROMIndex: Sendable {
     let byMD5: [String: [LocalROMFile]]
     let byNormalizedName: [String: [LocalROMFile]]
 
-    static let firmwareExtensions: Set<String> = ["rom", "bin", "adf"]
+    static let firmwareExtensions: Set<String> = [
+        "rom", "bin", "adf",
+        "a500", "a600", "a1000", "a1200", "a2000", "a3000", "a4000", "a4000t",
+        "cd32", "cdtv"
+    ]
 
     static func build(root: URL) -> LocalROMIndex {
         LocalROMScanner.scanSinglePass(root: root).index
@@ -169,8 +173,8 @@ enum LocalROMMatcher {
             }
         }
 
-        if let expectedMD5, let file = index.byMD5[expectedMD5]?.first {
-            return file
+        if let expectedMD5, let candidates = index.byMD5[expectedMD5], !candidates.isEmpty {
+            return candidates.first(where: { $0.archiveEntryName == nil }) ?? candidates[0]
         }
 
         let destinationBasename = (entry.destination as NSString).lastPathComponent.lowercased()

@@ -206,6 +206,7 @@ final class ROMCatalogStore {
         let scanBundle = LocalROMScanner.scan(roots: localRoots)
         let checksums = checksumLoader()
         var matchedURLs: Set<URL> = []
+        var matchedMD5s: Set<String> = []
 
         let items = entries.map { entry -> ROMCatalogItem in
             let matchedFile = LocalROMMatcher.matchFile(
@@ -216,6 +217,9 @@ final class ROMCatalogStore {
             )
             if let matchedFile {
                 matchedURLs.insert(matchedFile.url.standardizedFileURL)
+                if !matchedFile.md5.isEmpty {
+                    matchedMD5s.insert(matchedFile.md5)
+                }
             }
             let fileInfo = matchedFile.map { scanned in
                 ROMFileInfo(
@@ -232,6 +236,7 @@ final class ROMCatalogStore {
         let scanReport = LocalROMScanAnalyzer.makeReport(
             scanBundle: scanBundle,
             matchedURLs: matchedURLs,
+            matchedMD5s: matchedMD5s,
             entries: entries,
             checksums: checksums,
             matchedCatalogEntries: items.filter(\.isOnDisk).count

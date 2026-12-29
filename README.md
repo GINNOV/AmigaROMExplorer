@@ -1,6 +1,6 @@
 # Amiga ROM Explorer
 
-Native macOS Amiga Kickstart ROM workbench, firmware atlas, and custom ROM builder — inspect 68k binaries, preview ROMs in Finder Quick Look, prep EPROM chips (`HI`/`LO`, double, byte-swap), apply/create IPS & BPS patches, visually edit the Kickstart 1.3 boot screen palette & vector logo (with SVG round-trip), relocate AmigaDOS hunk modules into custom 512 KB / 1 MB Kickstarts, export for emulators/WHDLoad, and optionally enrich profiles with local Ollama.
+Native macOS Amiga Kickstart ROM workbench, firmware atlas, and custom ROM builder — interactive welcome launchpad, 68k binary inspection, Finder Quick Look, EPROM prep (`HI`/`LO`, double, byte-swap), IPS/BPS patching, visual Kickstart 1.3 boot screen palette & vector editor (with SVG round-trip), AmigaDOS hunk relocation for custom 512 KB / 1 MB Kickstarts, emulator/WHDLoad export, built-in headless MCP server (`--mcp-server`) for AI agents, and optional local Ollama enrichment.
 
 [![Download Latest Release](https://img.shields.io/github/v/release/GINNOV/AmigaROMExplorer?label=Download%20Latest%20Release&style=for-the-badge&color=2ea043)](https://github.com/GINNOV/AmigaROMExplorer/releases/latest) [![User Guide](https://img.shields.io/badge/Docs-Guide%20%26%20Recipes-ff6b35?style=for-the-badge)](docs/GUIDE.md) [![Changelog](https://img.shields.io/badge/Changelog-What's%20New-0969da?style=for-the-badge)](CHANGELOG.md) [![ginnov.github.io](https://img.shields.io/badge/Website-ginnov.github.io-6e40c9?style=for-the-badge)](https://ginnov.github.io)
 

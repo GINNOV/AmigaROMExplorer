@@ -74,17 +74,69 @@ struct OnboardingWizardView: View {
 
     private var welcomeStep: some View {
         OnboardingCard(
-            title: "Welcome to the ultimate ROM atlas",
-            subtitle: "Identify Kickstart revisions, hardware targets, and firmware history — with or without local ROM files.",
+            title: "Welcome to Amiga ROM Explorer",
+            subtitle: "Your native macOS Kickstart workbench, firmware atlas, binary inspector, Boot Screen editor, and custom ROM builder.",
             symbol: "sparkles"
         ) {
-            VStack(alignment: .leading, spacing: 12) {
-                featureRow("folder.fill", "Browse a shipped reference catalog of Amiga firmware")
-                featureRow("desktopcomputer", "See which machines each ROM belongs to")
-                featureRow("doc.text.magnifyingglass", "Scan your own legally obtained ROM folder later")
-                featureRow("antenna.radiowaves.left.and.right", "Optionally enrich research with local Ollama")
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], spacing: 12) {
+                capabilityCard(
+                    "books.vertical",
+                    tint: AmigaTheme.accentCyan,
+                    title: "148 Researched Profiles",
+                    detail: "Kickstart 0.7–3.2.2, DiagROM, AROS, EmuTOS, Extended ROMs, and cartridges with Hardware Readiness across 13 models."
+                )
+                capabilityCard(
+                    "magnifyingglass.circle",
+                    tint: AmigaTheme.accentCyan,
+                    title: "68k Binary Inspector & Quick Look",
+                    detail: "Drag-and-drop .rom/.zip inspection, checksums, Resident tables, and Spacebar previews in Finder."
+                )
+                capabilityCard(
+                    "cpu",
+                    tint: AmigaTheme.accentOrange,
+                    title: "EPROM Prep & Cloanto Decrypt",
+                    detail: "27C400 doubling, A1200 HI/LO U6A/U6B split/join, 16-bit byte-swap, and rom.key decryption."
+                )
+                capabilityCard(
+                    "paintpalette",
+                    tint: AmigaTheme.accentOrange,
+                    title: "Kickstart 1.3 Boot Screen Editor",
+                    detail: "Visual 320×200 hand-and-disk palette picker, presets, interactive vector canvas, and SVG round-trip."
+                )
+                capabilityCard(
+                    "bandage",
+                    tint: AmigaTheme.accentMagenta,
+                    title: "Patcher & Custom 1 MB Builder",
+                    detail: "IPS/BPS patching, safe in-place string/hex editing, AmigaDOS hunk relocation, and test launch in vAmiga/FS-UAE."
+                )
+                capabilityCard(
+                    "square.and.arrow.up",
+                    tint: .green,
+                    title: "Emulator Export & Local Ollama",
+                    detail: "One-click WHDLoad, vAmiga, FS-UAE, and RetroArch export plus optional local AI enrichment."
+                )
             }
         }
+    }
+
+    private func capabilityCard(_ symbol: String, tint: Color, title: String, detail: String) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: symbol)
+                .font(.title3)
+                .foregroundStyle(tint)
+                .frame(width: 26, height: 26)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                Text(detail)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(AmigaTheme.cardFill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 
     private var referenceStep: some View {
@@ -131,7 +183,7 @@ struct OnboardingWizardView: View {
     private var scanStep: some View {
         OnboardingCard(
             title: "Scan your ROM folder",
-            subtitle: "Optional. Point the app at a flat or organized ROM folder — files are matched by checksum, filename, and common aliases like kick13.rom.",
+            subtitle: "Optional. Point the app at a flat or organized ROM folder — files (including .zip archives scanned in memory) are matched by checksum, filename, and common aliases like kick13.rom.",
             symbol: "folder.badge.gearshape"
         ) {
             VStack(alignment: .leading, spacing: 14) {
@@ -207,7 +259,7 @@ struct OnboardingWizardView: View {
                             }
                         }
 
-                        Button("Use recommended model (llama3.2)") {
+                        Button("Use recommended model (\(AppSettings.defaultOllamaModel))") {
                             viewModel.ollamaBaseURL = AppSettings.defaultOllamaBaseURL
                             viewModel.ollamaModel = AppSettings.defaultOllamaModel
                         }
@@ -262,11 +314,11 @@ struct OnboardingWizardView: View {
 
             setupStep(
                 number: 2,
-                title: "Pull a small local model",
-                detail: "Open Terminal and download a compact model suited for structured research. We recommend llama3.2 (about 2 GB) — fast on Apple Silicon and good at concise technical summaries."
+                title: "Pull a compact local model",
+                detail: "Open Terminal and download a space-efficient model suited for structured JSON research. We recommend qwen2.5:1.5b (~986 MB) — under 1 GB on disk, fast on Apple Silicon, and reliable at concise technical JSON."
             )
 
-            Text("ollama pull llama3.2")
+            Text("ollama pull \(AppSettings.defaultOllamaModel)")
                 .font(.caption.monospaced())
                 .textSelection(.enabled)
                 .foregroundStyle(AmigaTheme.accentCyan)
@@ -280,7 +332,7 @@ struct OnboardingWizardView: View {
                 detail: "Leave the Ollama app open in the background while you research ROMs. You can switch to a different model later, but the name here must match what `ollama list` shows."
             )
 
-            Text("Even smaller/faster options: llama3.2:1b or qwen2.5:3b. Larger models (llama3.1:8b) give richer answers but need more RAM.")
+            Text("Even smaller: gemma3:1b (~815 MB). Richer detail when space allows: qwen2.5:3b (~1.9 GB) or gemma3:4b (~3.3 GB).")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -319,6 +371,11 @@ struct OnboardingWizardView: View {
                 if !viewModel.firmwareDirectoryPath.isEmpty {
                     featureRow("externaldrive", "\(viewModel.catalog.installedCount) ROM files detected locally")
                 }
+                Divider().opacity(0.35).padding(.vertical, 2)
+                featureRow("wrench.and.screwdriver", "Press ⌘E for ROM Workshop (EPROM Prep, Boot Screen, Patcher & Builder)")
+                featureRow("desktopcomputer", "Check Hardware Readiness across all 13 Amiga models")
+                featureRow("arrow.left.arrow.right", "Press ⌘D to compare any two ROMs side by side")
+                featureRow("book", "Open Help → User Guide & Practical Recipes for 9 walkthroughs")
             }
         }
     }

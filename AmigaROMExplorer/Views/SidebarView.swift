@@ -29,7 +29,7 @@ struct SidebarView: View {
                 sidebarRow(
                     title: "ROM Workshop",
                     symbol: "wrench.and.screwdriver",
-                    count: 3,
+                    count: 4,
                     isSelected: viewModel.showROMWorkshop
                 ) {
                     viewModel.openWorkshop(for: viewModel.selectedItem)

@@ -1,6 +1,6 @@
 # Amiga ROM Explorer — Practical Recipes
 
-Step-by-step walkthroughs for real-world Amiga ROM tasks using **Amiga ROM Explorer 3.1**.
+Step-by-step walkthroughs for real-world Amiga ROM tasks using **Amiga ROM Explorer 3.2**.
 
 ---
 

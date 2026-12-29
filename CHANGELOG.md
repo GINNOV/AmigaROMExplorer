@@ -1,5 +1,20 @@
 # Changelog
 
+## 3.2 (Build 12) — 2026-12-29
+
+Adds an interactive Welcome Dashboard, modal tabbed Settings, a built-in headless stdio **MCP Server**, a more compact Ollama default, and real-world ROM folder scanner fixes:
+
+- **Interactive Welcome Dashboard & Upgraded Wizard/About:** Replaced the sparse `"Select a ROM"` empty state with a full launchpad dashboard (`WelcomeDashboardView`) featuring live catalog stats and 8 clickable tool cards (**EPROM Prep**, **Kickstart 1.3 Boot Screen Editor**, **IPS/BPS Patcher**, **Custom 512 KB / 1 MB Builder**, **68k Binary Inspector & Quick Look**, **Hardware Readiness**, **ROM Compare**, and **Emulator/WHDLoad Export**). Updated `OnboardingWizardView` and `AboutView` to match, plus direct Workshop tab routing (`workshopInitialTab`) and updated sidebar badge (`4`).
+- **Modal 3-Tab Settings (`⌘,`):** Converted Settings from a floating window into a modal sheet (`680×560`) with **Library**, **Ollama AI**, and **MCP Server** tabs, auto-save footer, and **Done** button.
+- **Built-In Headless Stdio MCP Server (`--mcp-server`):** Connect Claude Desktop, Cursor, Codex, or Antigravity directly to Amiga ROM Explorer over JSON-RPC 2.0 stdio with zero Dock icon or window. Exposes **9 tools**: `search_catalog`, `inspect_rom`, `scan_library`, `hardware_readiness`, `compare_roms`, `save_research_profile`, `prep_eprom`, `patch_rom`, and `kickstart13_boot_screen`. Includes copyable JSON/Codex setup snippets and a live **Test MCP Server** handshake verifier in Settings.
+- **Space-Efficient Ollama Default:** Switched the default recommended model from `llama3.2` (~2.0 GB) to **`qwen2.5:1.5b` (~986 MB)** (with `gemma3:1b` ~815 MB noted as the smallest alternative) and hardened `OllamaClient` JSON decoding with `decodeIfPresent` defaults for compact 1B–1.5B models.
+- **Scanner & Catalog Fixes:**
+  - Unified ZIP and loose firmware extensions to include `.adf` and WHDLoad machine suffixes (`.a500`–`.a4000t`, `.cd32`, `.cdtv`).
+  - Removed `.skipsPackageDescendants` from `FileManager.enumerator` so folders named `Encrypted-Needs-rom.key` are no longer skipped as macOS Keynote `.key` bundles.
+  - Preferred loose uncompressed ROMs over identical zipped backups and deduplicated `matchedMD5s` so duplicate copies no longer trigger false unrecognized/mismatch warnings.
+  - Added the 2 missing bootable beta `.adf` MD5s (`Kickstart v2.0 beta 5 r36.067` and `Kickstart v2.05 r37.210`) to `checksums.tsv`.
+- **Tests:** Added regression tests across `ZIPArchiveReaderTests`, `LocalROMScanReportTests`, and `AmigaROMMCPServerTests` (**70/70 unit tests passing**).
+
 ## 3.1 (Build 11) — 2026-12-29
 
 Adds a visual **Kickstart 1.3 Boot Screen Palette & Vector Editor** directly inside **ROM Workshop**:

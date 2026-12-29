@@ -11,9 +11,11 @@ enum ZIPArchiveReader {
     private static let centralDirSignature: UInt32 = 0x0201_4B50
     private static let localHeaderSignature: UInt32 = 0x0403_4B50
 
+    static let defaultFirmwareExtensions: Set<String> = LocalROMIndex.firmwareExtensions
+
     static func extractFirmwareEntries(
         from zipURL: URL,
-        allowedExtensions: Set<String> = ["rom", "bin"],
+        allowedExtensions: Set<String> = defaultFirmwareExtensions,
         maxArchiveBytes: Int = 64 * 1024 * 1024,
         maxEntryBytes: Int = 4 * 1024 * 1024,
         maxEntries: Int = 64
@@ -36,7 +38,7 @@ enum ZIPArchiveReader {
 
     static func extractFirmwareEntries(
         from archiveData: Data,
-        allowedExtensions: Set<String> = ["rom", "bin"],
+        allowedExtensions: Set<String> = defaultFirmwareExtensions,
         maxEntryBytes: Int = 4 * 1024 * 1024,
         maxEntries: Int = 64
     ) -> [ZIPFirmwareEntry] {
@@ -95,7 +97,7 @@ enum ZIPArchiveReader {
     }
 
     static func extractEntry(named entryName: String, from zipURL: URL) -> Data? {
-        extractFirmwareEntries(from: zipURL, allowedExtensions: ["rom", "bin", "adf"])
+        extractFirmwareEntries(from: zipURL, allowedExtensions: defaultFirmwareExtensions)
             .first { $0.name == entryName }?.data
     }
 

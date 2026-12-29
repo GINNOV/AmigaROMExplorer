@@ -21,26 +21,7 @@ struct ROMDetailView: View {
     }
 
     private var welcome: some View {
-        ContentUnavailableView {
-            Label("Select a ROM", systemImage: "cpu")
-        } description: {
-            Text("Browse your manifest-backed firmware collection. Sub-agents will deep-research each ROM for hardware context, history, and technical insights.")
-        } actions: {
-            Button("Research All") {
-                viewModel.researchAll(forceRefresh: viewModel.enableSubAgents)
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(AmigaTheme.accentOrange)
-            .accessibilityIdentifier(UITestingSupport.AccessibilityID.Research.researchAll)
-
-            if let message = research.bulkResearchMessage {
-                Text(message)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .accessibilityIdentifier(UITestingSupport.AccessibilityID.Research.bulkMessageWelcome)
-            }
-        }
+        WelcomeDashboardView()
     }
 
     @ViewBuilder

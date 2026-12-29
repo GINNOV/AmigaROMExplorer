@@ -88,6 +88,45 @@ struct LocalROMScanReportTests {
         #expect(report.summaryLine == "Scanned 18 files · 9 matched catalog entries · 2 checksum mismatches · 2 unrecognized · 1 skipped archive")
     }
 
+    @MainActor
+    @Test func duplicateLooseAndZippedCopiesPreferLooseWithoutFalseIssues() async throws {
+        let root = try makeTempFolder()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let romBytes = Data(repeating: 0x5A, count: 256)
+        let looseURL = root.appendingPathComponent("kick13.rom")
+        try romBytes.write(to: looseURL)
+
+        let zipURL = root.appendingPathComponent("kick13.zip")
+        let proc = Process()
+        proc.executableURL = URL(fileURLWithPath: "/usr/bin/zip")
+        proc.currentDirectoryURL = root
+        proc.arguments = ["-q", zipURL.lastPathComponent, "kick13.rom"]
+        try proc.run()
+        proc.waitUntilExit()
+        #expect(proc.terminationStatus == 0)
+
+        let md5 = ROMBinaryInspector.md5Hex(romBytes)
+        let destination = "kickstart/v1-3-r34-005/a500/good/kick13.rom"
+        let entry = ManifestEntry(source: "kick13.zip", destination: destination, status: .moved)
+        let checksums = ROMChecksumIndex(md5ByDestination: [destination: md5])
+
+        let store = ROMCatalogStore(
+            localFirmwareDirectory: root,
+            manifestLoader: { [entry] },
+            checksumLoader: { checksums }
+        )
+        await store.reloadAsync()
+
+        let report = try #require(store.localScanReport)
+        #expect(report.matchedCatalogEntries == 1)
+        #expect(report.unrecognizedFiles.isEmpty)
+        #expect(report.checksumMismatches.isEmpty)
+        #expect(report.skippedArchiveFiles.isEmpty)
+        #expect(store.items.first?.fileInfo?.archiveEntryName == nil)
+        #expect(store.items.first?.fileInfo.map { URL(fileURLWithPath: $0.absolutePath).lastPathComponent } == "kick13.rom")
+    }
+
     private func makeTempFolder() throws -> URL {
         let tempRoot = FileManager.default.temporaryDirectory
             .appendingPathComponent("amiga-rom-explorer-scan-\(UUID().uuidString)", isDirectory: true)

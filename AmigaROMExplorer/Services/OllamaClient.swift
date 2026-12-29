@@ -208,4 +208,29 @@ private struct ResearchPayload: Decodable {
     let technicalInsights: [String]
     let notableLibraries: [String]
     let compatibilityNotes: String
+
+    enum CodingKeys: String, CodingKey {
+        case title
+        case summary
+        case contentsDescription
+        case purpose
+        case hardwareIDs
+        case history
+        case technicalInsights
+        case notableLibraries
+        case compatibilityNotes
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        title = try container.decodeIfPresent(String.self, forKey: .title) ?? ""
+        summary = try container.decodeIfPresent(String.self, forKey: .summary) ?? ""
+        contentsDescription = try container.decodeIfPresent(String.self, forKey: .contentsDescription) ?? ""
+        purpose = try container.decodeIfPresent(String.self, forKey: .purpose) ?? ""
+        hardwareIDs = try container.decodeIfPresent([String].self, forKey: .hardwareIDs) ?? []
+        history = try container.decodeIfPresent(String.self, forKey: .history) ?? ""
+        technicalInsights = try container.decodeIfPresent([String].self, forKey: .technicalInsights) ?? []
+        notableLibraries = try container.decodeIfPresent([String].self, forKey: .notableLibraries) ?? []
+        compatibilityNotes = try container.decodeIfPresent(String.self, forKey: .compatibilityNotes) ?? ""
+    }
 }

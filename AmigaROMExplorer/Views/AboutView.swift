@@ -31,7 +31,7 @@ struct AboutView: View {
                 .font(.callout)
                 .foregroundStyle(.secondary)
 
-            Text("The ultimate Amiga firmware atlas. Browse a shipped reference catalog of Kickstart, extended ROM, boot, and cartridge images — with or without local ROM files.")
+            Text("Native macOS Amiga Kickstart workbench, firmware atlas, 68k binary inspector, EPROM prep tool, Kickstart 1.3 Boot Screen editor, and custom ROM builder.")
                 .font(.caption)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -43,10 +43,12 @@ struct AboutView: View {
                 .font(.caption.weight(.semibold))
 
             VStack(alignment: .leading, spacing: 4) {
-                Text("📚 Shipped reference catalog and research cache")
-                Text("🖥️ Hardware mapping for every firmware entry")
-                Text("📁 Optional local ROM folder scanning")
-                Text("🤖 Optional Ollama sub-agent deep research")
+                Text("📚 148-profile reference catalog & Hardware Readiness (13 Amiga models)")
+                Text("🔎 68k binary inspector, .zip scanning & Finder Quick Look previews")
+                Text("🛠️ ROM Workshop: EPROM prep (HI/LO, 27C400, byte-swap) & Cloanto decrypt")
+                Text("🎨 Visual Kickstart 1.3 Boot Screen palette & vector editor (SVG round-trip)")
+                Text("🧩 IPS/BPS patcher, safe string/hex editing & custom 512 KB / 1 MB builder")
+                Text("🚀 Emulator/WHDLoad export & optional local Ollama enrichment")
             }
             .font(.caption)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -65,6 +67,7 @@ struct AboutView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("🧠 Optional [Ollama](https://ollama.com) enrichment")
                     Text("📦 [AmigaROMExplorer on GitHub](https://github.com/GINNOV/AmigaROMExplorer)")
+                    Text("📖 [User Guide & 9 Recipes](https://ginnov.github.io/littlethings/amiga/amigaromexplorer_guide.html)")
                     Text("❣️ Built for Amiga preservationists.")
                 }
             }
